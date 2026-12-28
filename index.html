@@ -44,7 +44,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
 .pix-code{background:#fff;border-radius:6px;margin:18px auto 16px;width:min(280px,100%);padding:6px;overflow:hidden}.pix-code img{width:100%;height:auto;image-rendering:pixelated}
 .pix-copy{display:grid;gap:8px}.pix-copy>span,.receipt-box>span{font-size:.86rem;font-weight:650}.pix-copy code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;font-size:.77rem;line-height:1.5;border:1px solid var(--line);background:var(--bg);padding:10px;border-radius:6px;user-select:all}.pix-copy button{background:var(--gold);color:#14120b;font-weight:750;min-height:46px;border:0;border-radius:6px}.pix-copy button:hover{background:#e8c65b}.pix-copy small{font-size:.84rem;color:var(--gold)}.pix-copy small:empty{display:none}
 .receipt-box{margin:22px 0 0}.receipt-box p{margin:4px 0 0}.alert{margin-top:13px;padding:12px 13px;background:#210d40;border-left:2px solid var(--accent);border-radius:4px;color:var(--premium);font-size:.86rem;line-height:1.5}.pix-actions{margin-top:13px}.btn{display:flex;justify-content:center;align-items:center;min-height:49px;border-radius:6px;border:1px solid #a855f75c;padding:11px 14px;background:#361769;font-size:.93rem;font-weight:700;text-align:center}.btn--full{width:100%}.btn:hover{background:#452184}.card-opt{margin-top:22px;display:grid;gap:8px;text-align:center}.card-opt small{color:var(--muted);font-size:.85rem}.card-opt .btn--ghost{white-space:normal}
-.help{font-size:.92rem;line-height:1.6;margin:21px 0 4px;text-align:center;color:var(--muted)}.link-wpp,.group-link{border:0;background:none;color:var(--premium);font-weight:650;text-decoration:underline;text-underline-offset:4px;padding:5px;font-size:.9rem}.group-link{display:block;margin:5px auto 0;color:var(--muted)}
+.affiliate{margin-top:25px;padding:19px;background:linear-gradient(145deg,#210D40,#191923 85%);border:1px solid #a855f767;border-radius:8px}.affiliate .step{display:block;margin:0 0 6px;color:var(--gold);font-size:.8rem;letter-spacing:.06em;font-weight:700;text-transform:uppercase}.affiliate h2{margin:0;color:var(--premium);font-size:1.3rem;letter-spacing:-.025em;line-height:1.25}.affiliate__reward{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:12px 0 5px;color:var(--gold)}.affiliate__reward strong{font-size:2.2rem;font-weight:800;letter-spacing:-.055em;line-height:1.1}.affiliate__reward span{color:var(--premium);font-weight:650;font-size:.9rem}.affiliate p{font-size:.92rem;line-height:1.55;color:var(--muted);margin:8px 0 15px}.affiliate .primary-btn{min-height:48px}.affiliate__result{margin:15px 0 10px;padding:13px;border:1px solid #a855f748;border-radius:6px;background:#08080c80;display:grid;gap:7px}.affiliate__result label{font-size:.83rem;color:var(--muted);font-weight:600}.affiliate__result output{font-size:1.08rem;font-weight:750;letter-spacing:.035em;color:var(--gold);overflow-wrap:anywhere;user-select:all}.affiliate__result input{width:100%;min-width:0;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--premium);font-size:.82rem}.affiliate .affiliate__hint{font-size:.83rem;margin:12px 0 0}.affiliate .affiliate__status{font-size:.83rem;color:var(--gold);margin:8px 0 0}.affiliate .affiliate__status:empty{display:none}.help{font-size:.92rem;line-height:1.6;margin:21px 0 4px;text-align:center;color:var(--muted)}.link-wpp,.group-link{border:0;background:none;color:var(--premium);font-weight:650;text-decoration:underline;text-underline-offset:4px;padding:5px;font-size:.9rem}.group-link{display:block;margin:5px auto 0;color:var(--muted)}
 .mobile-cta{display:none}
 .grupo-modal{position:fixed;inset:0;z-index:100;background:#08080cdd;display:grid;place-items:center;padding:20px}.grupo-modal.is-closed{display:none}.grupo-modal__card{position:relative;width:min(440px,100%);padding:28px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;box-shadow:0 16px 60px #0009}.grupo-modal__close{position:absolute;right:16px;top:8px;font-size:1.7rem}.grupo-modal__badge,.grupo-modal__glow,.grupo-modal__ripple,.grupo-modal__shine,.grupo-modal__icon-wrap{display:none}.grupo-modal__card h2{font-size:1.4rem;margin:8px 0 10px;letter-spacing:-.025em}.grupo-modal__card p{color:var(--muted);font-size:.95rem}.grupo-modal__cta{display:flex;justify-content:center;align-items:center;background:var(--gold);color:#14120b;border-radius:6px;padding:13px;font-weight:700}.grupo-modal__hint{font-size:.82rem!important;margin-bottom:0}
 @media(max-width:930px){.page{padding:26px 22px 52px}.hero{gap:26px}.content-grid{gap:26px}.checkout{padding:20px}.nav{gap:16px}.offer-row{align-items:flex-start;gap:8px}.offer-price{font-size:1.8rem}.hero-copy h1{font-size:clamp(1.9rem,4.1vw,2.9rem)}}
@@ -169,8 +169,8 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
           <small class="field-error" data-error-for="whatsapp"></small>
         </label>
         <label>
-          <span>Quem indicou você (opcional)</span>
-          <input type="text" name="indicacao" placeholder="Nome da pessoa">
+          <span>Quem indicou você ou código de indicação (opcional)</span>
+          <input type="text" name="indicacao" placeholder="Nome ou código CBE" maxlength="100">
         </label>
         <label>
           <span>Modalidade de ingresso</span>
@@ -207,6 +207,21 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
           <button type="button" class="btn--ghost" id="btn-whatsapp-cartao" data-wpp="cartao">Consultar pagamento por cartão</button>
         </div>
       </section>
+<section class="affiliate" id="afiliados" aria-labelledby="affiliate-title">
+  <span class="step">Programa de afiliados · 1º lote</span>
+  <h2 id="affiliate-title">Convide pessoas e ganhe comissão</h2>
+  <div class="affiliate__reward"><strong>50%</strong><span>R$ 48,50 por venda confirmada</span></div>
+  <p>Compartilhe seu código ou link com seus convidados. A cada ingresso duplo de R$ 97,00 indicado e pago no primeiro lote, você recebe R$ 48,50 de comissão.</p>
+  <div class="affiliate__result" id="affiliate-result" hidden>
+    <label for="affiliate-code">Seu código de indicação</label>
+    <output id="affiliate-code"></output>
+    <label for="affiliate-link">Seu link para compartilhar</label>
+    <input type="text" id="affiliate-link" readonly aria-label="Link de indicação">
+  </div>
+  <button type="button" id="affiliate-generate" class="primary-btn">Gerar código de indicação</button>
+  <p class="affiliate__status" id="affiliate-status" role="status" aria-live="polite"></p>
+  <p class="affiliate__hint">Gere seu código e envie-o junto ao seu comprovante pelo WhatsApp para vinculá-lo à sua inscrição. Se já enviou o comprovante, informe o código à equipe. As vendas e comissões serão conferidas pela organização.</p>
+</section>
 <p class="help">Fale com a equipe no WhatsApp: <button type="button" class="link-wpp" id="wpp-numero-visivel" data-wpp="duvidas">+55 (62) 99536-0202</button></p>
     <button class="group-link" id="open-group" type="button">Grupo do WhatsApp</button>
 </section>
@@ -244,14 +259,48 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
 (() => {
 const data={"primeiro-lote":{label:"Duplo (2 pessoas) — 1º lote",price:97.00}};
 const q=(s)=>document.querySelector(s);const select=q('#select-modalidade-form');const form=q('#form-inscricao');const money=(n)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function summary(){const t=data[select.value]||data['primeiro-lote'];q('#pix-valor').textContent=money(t.price);const fields=[['Nome:',form.elements.nome.value.trim()||'—'],['WhatsApp:',form.elements.whatsapp.value.trim()||'—'],['Ingresso:',`${t.label} · ${money(t.price)}`]];const box=q('#resumo-inscricao');box.replaceChildren();fields.forEach(([label,value])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=label;d.append(b,document.createTextNode(' '+value));box.append(d);});}
+const affiliatePattern=/^CBE-[A-F0-9]{12}$/;
+const affiliateKey='cbe2027-affiliate-code';
+let affiliateCode='';
+try{const saved=localStorage.getItem(affiliateKey)||'';if(affiliatePattern.test(saved))affiliateCode=saved;}catch{}
+const referral=(new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase();
+if(affiliatePattern.test(referral)&&referral!==affiliateCode)form.elements.indicacao.value=referral;
+const affiliateBtn=q('#affiliate-generate'),affiliateResult=q('#affiliate-result'),affiliateLink=q('#affiliate-link'),affiliateStatus=q('#affiliate-status');
+function renderAffiliate(){
+ if(!affiliateCode)return;
+ q('#affiliate-code').textContent=affiliateCode;
+ const url=new URL(location.pathname,location.origin);
+ url.searchParams.set('ref',affiliateCode);
+ affiliateLink.value=url.href;
+ affiliateResult.hidden=false;
+ affiliateBtn.textContent='Copiar link de indicação';
+}
+function createAffiliateCode(){
+ const bytes=crypto.getRandomValues(new Uint8Array(6));
+ return 'CBE-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+affiliateBtn.addEventListener('click',async()=>{
+ if(!affiliateCode){
+  affiliateCode=createAffiliateCode();
+  try{localStorage.setItem(affiliateKey,affiliateCode);}catch{}
+  renderAffiliate();
+  affiliateStatus.textContent='Código gerado! Copie o link e compartilhe.';
+  summary();
+  return;
+ }
+ try{await navigator.clipboard.writeText(affiliateLink.value);affiliateStatus.textContent='Link copiado! Compartilhe com seus convidados.';}
+ catch{affiliateLink.focus();affiliateLink.select();let copied=false;try{copied=document.execCommand('copy');}catch{}affiliateStatus.textContent=copied?'Link copiado! Compartilhe com seus convidados.':'Copie o link selecionado para compartilhar.';}
+});
+affiliateLink.addEventListener('click',()=>affiliateLink.select());
+renderAffiliate();
+function summary(){const t=data[select.value]||data['primeiro-lote'];q('#pix-valor').textContent=money(t.price);const fields=[['Nome:',form.elements.nome.value.trim()||'—'],['WhatsApp:',form.elements.whatsapp.value.trim()||'—'],['Ingresso:',`${t.label} · ${money(t.price)}`]];if(form.elements.indicacao.value.trim())fields.push(['Indicação:',form.elements.indicacao.value.trim()]);if(affiliateCode)fields.push(['Meu código de indicação:',affiliateCode]);const box=q('#resumo-inscricao');box.replaceChildren();fields.forEach(([label,value])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=label;d.append(b,document.createTextNode(' '+value));box.append(d);});}
 function setTicket(value){if(!data[value])return;select.value=value;document.querySelectorAll('[data-ticket]').forEach(b=>{const match=b.dataset.ticket===value;b.classList.toggle('is-on',match);if(b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',String(match));});summary();}
 select.addEventListener('change',()=>setTicket(select.value));document.querySelectorAll('[data-ticket]').forEach(b=>b.addEventListener('click',()=>{setTicket(b.dataset.ticket);q('#inscricao').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}));form.addEventListener('input',summary);form.addEventListener('submit',e=>e.preventDefault());
 form.elements.whatsapp.addEventListener('blur',()=>{const digits=form.elements.whatsapp.value.replace(/\D/g,'');if(digits.length===11){form.elements.whatsapp.value='('+digits.slice(0,2)+') '+digits.slice(2,7)+'-'+digits.slice(7);summary();}});
 const copyBtn=q('#btn-copiar-pix');const copyStatus=q('#pix-copiado');copyBtn.addEventListener('click',async()=>{const code=q('#pix-chave').textContent.trim();let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{const temp=document.createElement('textarea');temp.value=code;temp.style.position='fixed';temp.style.opacity='0';document.body.append(temp);temp.select();try{copied=document.execCommand('copy');}catch{}temp.remove();}copyStatus.textContent=copied?'Código Pix copiado!':'Selecione e copie o código Pix acima.';copyBtn.classList.toggle('is-copied',copied);if(copied){copyBtn.textContent='Copiado!';setTimeout(()=>{copyBtn.textContent='Copiar Pix';copyBtn.classList.remove('is-copied');},2000);}});
 const about=q('#sobre-evento');const revealAbout=()=>{if(location.hash==='#sobre-evento')about.open=true;};document.querySelectorAll('a[href="#sobre-evento"]').forEach(link=>link.addEventListener('click',()=>{about.open=true;}));window.addEventListener('hashchange',revealAbout);revealAbout();
 const more=q('#btn-mais');more.setAttribute('aria-controls','extra');more.addEventListener('click',()=>{const extra=q('#extra');extra.hidden=!extra.hidden;more.textContent=extra.hidden?'Para quem é o evento e o que você vai aprender':'Ocultar detalhes do evento';more.setAttribute('aria-expanded',String(!extra.hidden));});
-const openWpp=(text)=>window.open('https://wa.me/5562995360202?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');document.querySelectorAll('[data-wpp]').forEach(b=>b.addEventListener('click',()=>{const ticket=data[select.value]||data['primeiro-lote'];const type=b.dataset.wpp;if(type==='pix'&&!form.reportValidity())return;let msg='Olá! Gostaria de informações sobre o Creators Brasil Experience 2027, em 30 de janeiro.';if(type==='pix'){msg=`Olá! Gostaria de confirmar minha inscrição no Creators Brasil Experience 2027.\nIngresso: ${ticket.label} — ${money(ticket.price)}.\nNome: ${form.elements.nome.value.trim()||'Não informado'}\nWhatsApp: ${form.elements.whatsapp.value.trim()||'Não informado'}\nIndicação: ${form.elements.indicacao.value.trim()||'Não informado'}\nVou enviar o comprovante do Pix em seguida.`;}if(type==='cartao')msg=`Olá! Gostaria de consultar o pagamento por cartão para o Creators Brasil Experience 2027 (${ticket.label} — ${money(ticket.price)}).`;openWpp(msg);}));
+const openWpp=(text)=>window.open('https://wa.me/5562995360202?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');document.querySelectorAll('[data-wpp]').forEach(b=>b.addEventListener('click',()=>{const ticket=data[select.value]||data['primeiro-lote'];const type=b.dataset.wpp;if(type==='pix'&&!form.reportValidity())return;let msg='Olá! Gostaria de informações sobre o Creators Brasil Experience 2027, em 30 de janeiro.';if(type==='pix'){msg=`Olá! Gostaria de confirmar minha inscrição no Creators Brasil Experience 2027.\nIngresso: ${ticket.label} — ${money(ticket.price)}.\nNome: ${form.elements.nome.value.trim()||'Não informado'}\nWhatsApp: ${form.elements.whatsapp.value.trim()||'Não informado'}\nIndicação: ${form.elements.indicacao.value.trim()||'Não informado'}\nVou enviar o comprovante do Pix em seguida.`;if(affiliateCode)msg+='\nMeu código de indicação: '+affiliateCode;}if(type==='cartao')msg=`Olá! Gostaria de consultar o pagamento por cartão para o Creators Brasil Experience 2027 (${ticket.label} — ${money(ticket.price)}).`;openWpp(msg);}));
 const modal=q('#modal-grupo-whatsapp');function toggleModal(open){modal.classList.toggle('is-open',open);modal.classList.toggle('is-closed',!open);modal.setAttribute('aria-hidden',String(!open));document.body.classList.toggle('modal-open',open);if(open)q('#btn-fechar-grupo').focus();else q('#open-group').focus();}q('#open-group').addEventListener('click',()=>toggleModal(true));q('#btn-fechar-grupo').addEventListener('click',e=>{e.preventDefault();toggleModal(false);});modal.addEventListener('click',e=>{if(e.target===modal)toggleModal(false);});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))toggleModal(false);});
 setTicket(select.value);
 const eventDate = new Date('2027-01-30T00:00:00-03:00').getTime();
