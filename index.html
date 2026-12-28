@@ -51,6 +51,12 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
 @media(max-width:720px){html{scroll-padding-top:78px}.topbar__inner{min-height:65px;padding:0 16px;gap:9px}.brand img{width:136px;height:49px}.nav{display:none}.ghost{font-size:.78rem;min-height:40px;padding:8px 10px}.page{padding:16px 16px 92px}.hero{display:flex;flex-direction:column;align-items:stretch;gap:23px;padding:0 0 28px}.poster{border-radius:8px}.hero-copy h1{font-size:clamp(2rem,8vw,3.15rem);margin:10px 0 12px}.event-date{font-size:.875rem}.hero-meta{font-size:.86rem}.combo-banner{margin-top:20px;padding:17px}.offer-price{font-size:2.04rem}.offer-title{font-size:1rem}.countdown{gap:9px;margin-top:17px}.countdown__units{gap:12px}.content-grid{display:flex;flex-direction:column;gap:32px;padding-top:28px}.editorial,.checkout{width:100%}.section-heading{font-size:1.65rem;margin-bottom:14px}.place__copy{padding:16px}.about{padding-top:25px}.who,.program{grid-template-columns:1fr;gap:0}.checkout{padding:20px;scroll-margin-top:78px}.checkout-head h2{font-size:1.5rem}.mobile-cta{position:fixed;inset:auto 0 0;display:flex;z-index:35;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px calc(11px + env(safe-area-inset-bottom));background:#08080cf5;backdrop-filter:blur(14px);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .2s;visibility:hidden}.mobile-cta.is-visible{transform:translateY(0);visibility:visible}.mobile-cta span{display:block;font-size:.78rem;color:var(--muted);line-height:1.2}.mobile-cta strong{font-size:1.22rem;line-height:1.2;color:var(--gold);white-space:nowrap}.mobile-cta .primary-btn{width:auto;min-height:44px;font-size:.88rem;white-space:nowrap;padding:10px 15px}.modal-open .mobile-cta{visibility:hidden;transform:translateY(110%)}}
 @media(max-width:360px){.offer-price{font-size:1.7rem}.offer-title{font-size:.92rem}.checkout{padding:16px}.topbar__inner{padding:0 12px}.brand img{width:122px;height:44px}.ghost{font-size:.75rem}.hero-copy h1{font-size:1.83rem}.countdown__units{gap:8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.combo-banner{border-color:#d4af377f}}
+
+.brand-footer{max-width:1180px;margin:0 auto 46px;padding:0 24px}
+.brand-footer__logos{border-top:1px solid var(--line);padding:27px 0 0;display:flex;align-items:stretch;justify-content:center;gap:17px;flex-wrap:wrap}
+.brand-footer__tile{width:min(210px,calc((100% - 34px)/3));aspect-ratio:4/3;position:relative;background:#08080C;border:1px solid #ffffff1c;border-radius:8px;overflow:hidden}
+.brand-footer__tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+@media(max-width:540px){.brand-footer{margin-bottom:64px;padding:0 16px}.brand-footer__logos{gap:12px;padding-top:20px}.brand-footer__tile{width:min(170px,calc((100% - 12px)/2))}}
 </style></head><body><header class="topbar"><div class="topbar__inner">
 <a class="brand" href="#topo" aria-label="Creators Brasil Experience"><img src="/assets/creators-brasil-experience.webp" alt="Creators Brasil Experience" width="1672" height="941"></a>
 <nav class="nav" aria-label="Navegação"><a href="#local">Local do evento</a><a href="#sobre-evento">Sobre o evento</a><a href="#inscricao">Inscrição</a></nav>
@@ -202,7 +208,15 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
     <button class="group-link" id="open-group" type="button">Grupo do WhatsApp</button>
 </section>
 </div>
-</main><div class="mobile-cta" id="mobile-cta" aria-hidden="true" inert><div><span>1º lote · 2 pessoas</span><strong>R$ 97,00</strong></div><a class="primary-btn" href="#inscricao">Fazer inscrição</a></div><div class="grupo-modal is-closed" id="modal-grupo-whatsapp" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-grupo-whatsapp">
+</main>
+<footer class="brand-footer" aria-label="Marcas">
+  <div class="brand-footer__logos">
+    <div class="brand-footer__tile"><img src="/assets/vhyra-shop.webp" alt="Vhyra Shop" width="560" height="405" loading="lazy" decoding="async"></div>
+    <div class="brand-footer__tile"><img src="/assets/next-one-community.webp" alt="Next One Community" width="560" height="417" loading="lazy" decoding="async"></div>
+    <div class="brand-footer__tile"><img src="/assets/tiktok-footer.webp" alt="TikTok" width="560" height="559" loading="lazy" decoding="async"></div>
+  </div>
+</footer>
+<div class="mobile-cta" id="mobile-cta" aria-hidden="true" inert><div><span>1º lote · 2 pessoas</span><strong>R$ 97,00</strong></div><a class="primary-btn" href="#inscricao">Fazer inscrição</a></div><div class="grupo-modal is-closed" id="modal-grupo-whatsapp" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-grupo-whatsapp">
     <div class="grupo-modal__card">
       <span class="grupo-modal__glow" aria-hidden="true"></span>
       <a class="grupo-modal__close" id="btn-fechar-grupo" href="#topo" aria-label="Fechar">×</a>
