@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/CBE-:code([A-F0-9]{12})",
+      "destination": "/index.html"
+    }
+  ]
+}
