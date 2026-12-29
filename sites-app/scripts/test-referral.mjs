@@ -28,6 +28,10 @@ assert.equal((await worker.fetch(new Request(origin+'/assets/pix-creators-97.png
 assert.match(html,/<section class="pix-section" id="pix" hidden>/);
 assert.match(html,/<button type="button" id="affiliate-generate" class="primary-btn" hidden>/);
 assert.match(html,/Cadastrar e liberar pagamento/);
+assert.ok(html.includes('id="btn-nova-inscricao" class="btn--ghost" hidden'));
+assert.ok(html.includes("registrationToken=crypto.randomUUID();registration=null"));
+assert.ok(html.includes('id="pix-chave"></code>'));
+assert.ok(html.includes('id="pix-email"></strong>'));
 assert.doesNotMatch(html,/payment@example\.invalid|TEST_ONLY_NOT_A_PAYMENT|pix-creators-97\.png/);
 assert.match(html,/new URL\('\/'\+encodeURIComponent\(affiliateCode\),'https:\/\/creatorsexperiencebrasil\.site'\)/);
 assert.equal(new URL('/'+good,'https://creatorsexperiencebrasil.site').href,'https://creatorsexperiencebrasil.site/'+good);

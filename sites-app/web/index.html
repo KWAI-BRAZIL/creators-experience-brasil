@@ -179,6 +179,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
       <p class="form-note">A chave Pix, o QR Code e seu link de afiliado serão liberados após o cadastro.</p>
       <button type="submit" id="btn-cadastrar" class="primary-btn">Cadastrar e liberar pagamento</button>
       <p class="form-note" id="registration-status" role="status" aria-live="polite" hidden></p>
+      <button type="button" id="btn-nova-inscricao" class="btn--ghost" hidden>Cadastrar outra pessoa</button>
       </form>
 <section class="pix-section" id="pix" hidden>
         <span class="step">Pagamento via Pix</span>
@@ -320,8 +321,8 @@ function applyCheckout(result){
  form.elements.whatsapp.value=registration.phone;
  form.elements.indicacao.value=registration.referral||'';
  for(const name of ['nome','whatsapp','indicacao'])form.elements[name].readOnly=true;
- select.disabled=true;registerButton.hidden=true;registrationStatus.hidden=false;
- pixSection.hidden=true;
+ select.disabled=true;registerButton.hidden=true;registrationStatus.hidden=false;q('#btn-nova-inscricao').hidden=false;
+ pixSection.hidden=true;q('#pix-email').textContent='';q('#pix-chave').textContent='';q('#pix-qr').removeAttribute('src');
  if(registration.status==='pending'&&result.payment){
   q('#pix-email').textContent=result.payment.email;
   q('#pix-chave').textContent=result.payment.payload;
@@ -336,6 +337,19 @@ function applyCheckout(result){
  if(registration.status!=='cancelled'&&registration.affiliateCode)setAffiliateCode(registration.affiliateCode);
  summary();
 }
+// A new person gets a new browser credential and a distinct server-issued link.
+q('#btn-nova-inscricao').addEventListener('click',()=>{
+ if(!confirm('Iniciar cadastro de outra pessoa? O link anterior continua válido, mas para acessar a inscrição anterior neste navegador você precisará recuperar o acesso com a equipe.'))return;
+ registrationToken=crypto.randomUUID();registration=null;affiliateCode='';savedAffiliateCode='';
+ try{localStorage.setItem(registrationTokenKey,registrationToken);localStorage.removeItem(affiliateKey);localStorage.removeItem(referralKey);}catch{}
+ form.reset();for(const name of ['nome','whatsapp','indicacao'])form.elements[name].readOnly=false;
+ select.disabled=false;registerButton.hidden=false;registerButton.disabled=false;
+ q('#btn-nova-inscricao').hidden=true;registrationStatus.hidden=true;registrationStatus.textContent='';
+ pixSection.hidden=true;q('#pix-email').textContent='';q('#pix-chave').textContent='';q('#pix-qr').removeAttribute('src');q('#pix-copiado').textContent='';
+ affiliateResult.hidden=true;affiliateBtn.hidden=true;affiliateLink.value='';q('#affiliate-code').textContent='';q('#affiliate-register').hidden=false;affiliateStatus.textContent='';
+ referral=incoming||'';if(referral){form.elements.indicacao.value=referral;try{localStorage.setItem(referralKey,JSON.stringify({code:referral,expires:Date.now()+30*86400000}));}catch{}}
+ summary();form.elements.nome.focus();
+});
 async function loadCheckout(){
  const j=await affiliateAPI('/api/checkout',{clientToken:registrationToken});applyCheckout(j);return j;
 }
@@ -363,7 +377,7 @@ select.addEventListener('change',()=>setTicket(select.value));document.querySele
  if(phone.length<10||phone.length>11){form.elements.whatsapp.setCustomValidity('Informe um WhatsApp válido com DDD.');form.reportValidity();form.elements.whatsapp.setCustomValidity('');return;}
  registerButton.disabled=true;registerButton.textContent='Registrando...';registrationStatus.hidden=false;registrationStatus.textContent='Salvando seu cadastro...';
  try{
-   await affiliateAPI('/api/registrations',{name:form.elements.nome.value.trim(),phone:form.elements.whatsapp.value.trim(),referral:form.elements.indicacao.value.trim(),affiliateCode:savedAffiliateCode,clientToken:registrationToken});
+   await affiliateAPI('/api/registrations',{name:form.elements.nome.value.trim(),phone:form.elements.whatsapp.value.trim(),referral:form.elements.indicacao.value.trim(),clientToken:registrationToken});
    await loadCheckout();
    if(!pixSection.hidden)pixSection.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
  }catch(e){registrationStatus.textContent=e.message||'Não foi possível concluir o cadastro. Tente novamente.';pixSection.hidden=true;}

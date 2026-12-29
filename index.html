@@ -37,7 +37,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
 .who article,.program article{border-top:1px solid var(--line);padding:16px 0}.who span,.program span{display:none}.who article h3,.program article h3{color:var(--premium);margin:0 0 7px;font-size:1rem;line-height:1.35}.who p,.program p,.faq p{color:var(--muted);font-size:.92rem;margin:0;line-height:1.55}.faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}.faq summary{list-style:none;cursor:pointer;padding:15px 0;font-size:.95rem;font-weight:600;display:flex;justify-content:space-between;gap:15px}.faq summary::-webkit-details-marker{display:none}.faq summary:after{content:"+";color:var(--gold)}.faq details[open] summary:after{content:"−"}.faq p{margin:0 0 16px}
 .checkout{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:25px;scroll-margin-top:90px}.checkout-head{margin-bottom:21px;padding-bottom:20px;border-bottom:1px solid var(--line)}.checkout-head h2{font-size:1.65rem;margin:0 0 12px;line-height:1.2;letter-spacing:-.035em}.checkout-total{display:flex;gap:12px;align-items:center;justify-content:space-between}.checkout-total span{color:var(--muted);font-size:.95rem}.checkout-total strong{font-size:1.6rem;color:var(--gold);letter-spacing:-.04em;white-space:nowrap}.checkout-head p{color:var(--muted);font-size:.88rem;margin:9px 0 0}
 .form{display:grid;gap:16px}.form label{display:grid;gap:6px}.form label>span{font-weight:600;font-size:.9rem;color:var(--premium)}.req{font-size:.88rem;color:var(--muted);font-style:normal}.form input,.form select{width:100%;height:49px;padding:0 12px;background:#08080C;color:var(--premium);border:1px solid #ffffff30;border-radius:6px;outline:0;font-size:1rem}.form input:focus,.form select:focus{border-color:var(--accent);box-shadow:0 0 0 2px #a855f733}.form input::placeholder{color:#a19cae}.form select option{background:var(--surface)}.field-error{font-size:.82rem;color:var(--gold)}.field-error:empty{display:none}.form input.is-invalid{border-color:var(--gold)}
-.form-note{color:var(--muted);font-size:.85rem;line-height:1.4;margin:0}
+.form input[readonly],.form select:disabled{opacity:.8;cursor:default}.form button:disabled{opacity:.65;cursor:wait}#registration-status{padding:12px;border:1px solid #a855f74d;border-radius:6px;color:var(--premium);background:#210d40}.form-note{color:var(--muted);font-size:.85rem;line-height:1.4;margin:0}
 .pix-section{margin-top:25px;padding-top:21px;border-top:1px solid var(--line)}.pix-section .step{font-size:.8rem;color:var(--gold);font-weight:750;text-transform:uppercase;letter-spacing:.06em}.pix-section h2{font-size:1.3rem;margin:4px 0 8px;letter-spacing:-.025em;line-height:1.3}.pix-section p{color:var(--muted);font-size:.92rem;line-height:1.55;margin:0 0 14px}
 .pix-value{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:.92rem;flex-wrap:wrap}.pix-value strong{color:var(--gold);font-size:1.05rem}.pix-value .pix-email{color:var(--premium);font-weight:600;font-size:.9rem;overflow-wrap:anywhere;max-width:100%}
 .resumo{margin:15px 0;color:var(--muted);font-size:.84rem;display:grid;gap:2px;overflow-wrap:anywhere}.resumo b{color:var(--premium);font-weight:600}
@@ -156,16 +156,16 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
         </div>
 </div>
 <section class="checkout" id="inscricao" aria-labelledby="titulo-inscricao">
-<div class="checkout-head"><h2 id="titulo-inscricao">Faça sua inscrição</h2><div class="checkout-total"><span>1º lote · Duplo (2 pessoas)</span><strong>R$ 97,00</strong></div><p>Preencha seus dados e pague com Pix. A equipe confirma sua inscrição pelo WhatsApp após conferir o comprovante.</p></div>
+<div class="checkout-head"><h2 id="titulo-inscricao">Faça sua inscrição</h2><div class="checkout-total"><span>1º lote · Duplo (2 pessoas)</span><strong>R$ 97,00</strong></div><p>Preencha o cadastro para liberar o pagamento. A equipe confirma sua inscrição pelo WhatsApp após conferir o comprovante.</p></div>
 <form class="form" id="form-inscricao" >
         <label>
           <span>Nome completo <i class="req">*</i></span>
-          <input type="text" name="nome" autocomplete="name" required="" placeholder="Seu nome">
+          <input type="text" name="nome" autocomplete="name" required="" minlength="3" maxlength="120" placeholder="Seu nome">
           <small class="field-error" data-error-for="nome"></small>
         </label>
         <label>
           <span>WhatsApp <i class="req">*</i></span>
-          <input type="tel" name="whatsapp" inputmode="numeric" autocomplete="tel" required="" placeholder="(62) 99999-9999">
+          <input type="tel" name="whatsapp" inputmode="tel" autocomplete="tel" required="" maxlength="35" placeholder="(62) 99999-9999">
           <small class="field-error" data-error-for="whatsapp"></small>
         </label>
         <label>
@@ -176,21 +176,24 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
           <span>Modalidade de ingresso</span>
           <select name="modalidade" id="select-modalidade-form" required="" autocomplete="off"><option value="primeiro-lote">Duplo (2 pessoas) — R$ 97,00</option></select>
         </label>
-      <p class="form-note">Os dados serão enviados à equipe pelo WhatsApp ao confirmar sua inscrição.</p>
+      <p class="form-note">A chave Pix, o QR Code e seu link de afiliado serão liberados após o cadastro.</p>
+      <button type="submit" id="btn-cadastrar" class="primary-btn">Cadastrar e liberar pagamento</button>
+      <p class="form-note" id="registration-status" role="status" aria-live="polite" hidden></p>
+      <button type="button" id="btn-nova-inscricao" class="btn--ghost" hidden>Cadastrar outra pessoa</button>
       </form>
-<section class="pix-section" id="pix">
+<section class="pix-section" id="pix" hidden>
         <span class="step">Pagamento via Pix</span>
         <h2>Pagamento e comprovante</h2>
         <p id="pix-legenda">Escaneie o QR Code no aplicativo do seu banco ou copie o código Pix para pagar R$ 97,00 pelo ingresso duplo (2 pessoas). Confira o recebedor e o valor antes de confirmar.</p>
         <div class="pix-value"><span>Valor do Pix</span><strong id="pix-valor">R$ 97,00</strong></div>
-        <div class="pix-value"><span>Chave Pix (e-mail)</span><strong class="pix-email" id="pix-email">nutratechdigital@gmail.com</strong></div>
+        <div class="pix-value"><span>Chave Pix (e-mail)</span><strong class="pix-email" id="pix-email"></strong></div>
         <div class="resumo" id="resumo-inscricao"><div><b>Nome:</b> —</div><div><b>WhatsApp:</b> —</div><div><b>Ingresso:</b> Duplo (2 pessoas) · R$ 97,00</div></div>
         <div class="pix-code" aria-label="QR Code Pix">
-          <img src="/assets/pix-creators-97.png" width="684" height="684" alt="QR Code Pix para pagamento do ingresso duplo de R$ 97,00">
+          <img id="pix-qr" width="684" height="684" alt="QR Code Pix para pagamento do ingresso duplo de R$ 97,00">
         </div>
         <div class="pix-copy">
           <span>Pix copia e cola (com valor)</span>
-          <code id="pix-chave">00020126480014br.gov.bcb.pix0126nutratechdigital@gmail.com520400005303986540597.005802BR5920CREATORS BRASIL 20276007GOIANIA62070503***6304A75B</code>
+          <code id="pix-chave"></code>
           <button type="button" id="btn-copiar-pix">Copiar Pix</button>
           <small id="pix-copiado" role="status" aria-live="polite"></small>
         </div>
@@ -201,6 +204,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
         <div class="alert" role="status">Sua inscrição será confirmada após a conferência do pagamento pela equipe.</div>
         <div class="pix-actions">
           <button type="button" class="btn btn--pink btn--full" id="btn-whatsapp-pago" data-wpp="pix">Enviar comprovante no WhatsApp</button>
+
         </div>
         <div class="card-opt">
           <small>Prefere pagar no cartão? Consulte a equipe</small>
@@ -218,9 +222,12 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
     <label for="affiliate-link">Seu link para compartilhar</label>
     <input type="text" id="affiliate-link" readonly aria-label="Link de indicação">
   </div>
-  <button type="button" id="affiliate-generate" class="primary-btn">Gerar código de indicação</button>
+  <a href="#inscricao" class="primary-btn" id="affiliate-register">Cadastre-se para liberar seu link</a>
+  <button type="button" id="affiliate-generate" class="primary-btn" hidden>Copiar link de indicação</button>
   <p class="affiliate__status" id="affiliate-status" role="status" aria-live="polite"></p>
-  <p class="affiliate__hint">Gere seu código e envie-o junto ao seu comprovante pelo WhatsApp para vinculá-lo à sua inscrição. Se já enviou o comprovante, informe o código à equipe. As vendas e comissões serão conferidas pela organização.</p>
+  <p class="form-note" style="margin-top:12px">Já tem um código em outro aparelho? <a href="https://wa.me/5562995360202?text=Ol%C3%A1%21%20Preciso%20recuperar%20meu%20c%C3%B3digo%20de%20afiliado%20do%20Creators%20Brasil%20Experience." target="_blank" rel="noopener noreferrer" style="color:#D4AF37;text-decoration:underline">Solicitar recuperação pelo WhatsApp</a>.</p>
+  <div id="affiliate-recovery" hidden style="margin-top:12px;padding:14px;border:1px solid #7928FF;border-radius:9px"><p style="margin-bottom:10px">Link de recuperação recebido. Confirme para vincular seu código a este navegador.</p><button type="button" class="primary-btn" id="recover-affiliate">Recuperar meu código</button></div>
+  <p class="affiliate__hint">Seu código exclusivo é vinculado automaticamente ao cadastro. As vendas e comissões serão conferidas pela organização após a confirmação do pagamento.</p>
 </section>
 <p class="help">Fale com a equipe no WhatsApp: <button type="button" class="link-wpp" id="wpp-numero-visivel" data-wpp="duvidas">+55 (62) 99536-0202</button></p>
     <button class="group-link" id="open-group" type="button">Grupo do WhatsApp</button>
@@ -260,49 +267,142 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
 const data={"primeiro-lote":{label:"Duplo (2 pessoas) — 1º lote",price:97.00}};
 const q=(s)=>document.querySelector(s);const select=q('#select-modalidade-form');const form=q('#form-inscricao');const money=(n)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const affiliatePattern=/^CBE-[A-F0-9]{12}$/;
+const specialReferralSlugs=new Set(["nara-batista", "danniel-paniago", "danilo-nakaw", "keven-borges", "pedro-borges-mmn-news", "marya-clara-metodo-myc"]);
+const normalizeReferral=value=>{const raw=String(value||'').trim(),upper=raw.toUpperCase(),lower=raw.toLowerCase();return affiliatePattern.test(upper)?upper:specialReferralSlugs.has(lower)?lower:'';};
 const affiliateKey='cbe2027-affiliate-code';
-let affiliateCode='';
-try{const saved=localStorage.getItem(affiliateKey)||'';if(affiliatePattern.test(saved))affiliateCode=saved;}catch{}
-const routeCode=location.pathname.match(/^\/(CBE-[A-F0-9]{12})\/?$/i)?.[1]||'';
-const referral=(routeCode||new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase();
-if(affiliatePattern.test(referral)&&referral!==affiliateCode)form.elements.indicacao.value=referral;
-const affiliateBtn=q('#affiliate-generate'),affiliateResult=q('#affiliate-result'),affiliateLink=q('#affiliate-link'),affiliateStatus=q('#affiliate-status');
-function renderAffiliate(){
- if(!affiliateCode)return;
- q('#affiliate-code').textContent=affiliateCode;
- const url=new URL('/'+affiliateCode,location.origin);
- affiliateLink.value=url.href;
- affiliateResult.hidden=false;
- affiliateBtn.textContent='Copiar link de indicação';
+let affiliateCode='',savedAffiliateCode='',registration=null;
+try{const saved=localStorage.getItem(affiliateKey)||'';if(affiliatePattern.test(saved))savedAffiliateCode=saved;}catch{}
+const registrationTokenKey='cbe2027-registration-token';
+let registrationToken='';
+try{registrationToken=localStorage.getItem(registrationTokenKey)||'';}catch{}
+if(!/^[0-9a-f-]{36}$/i.test(registrationToken)){
+ registrationToken=crypto.randomUUID();
+ try{localStorage.setItem(registrationTokenKey,registrationToken);}catch{}
 }
-function createAffiliateCode(){
- const bytes=crypto.getRandomValues(new Uint8Array(6));
- return 'CBE-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+const referralKey='cbe2027-referral';
+const routeCode=normalizeReferral(location.pathname.replace(/^\/|\/$/g,''));
+const incoming=normalizeReferral(routeCode||new URLSearchParams(location.search).get('ref'));
+let referral='';
+try{
+ const saved=JSON.parse(localStorage.getItem(referralKey)||'null');
+ if(saved&&normalizeReferral(saved.code)&&saved.expires>Date.now()&&normalizeReferral(saved.code)!==savedAffiliateCode)referral=normalizeReferral(saved.code);
+ else localStorage.removeItem(referralKey);
+}catch{}
+if(incoming&&incoming!==savedAffiliateCode){
+ referral=incoming;
+ try{localStorage.setItem(referralKey,JSON.stringify({code:referral,expires:Date.now()+30*86400000}));}catch{}
+}
+if(referral)form.elements.indicacao.value=referral;
+const affiliateBtn=q('#affiliate-generate'),affiliateResult=q('#affiliate-result'),affiliateLink=q('#affiliate-link'),affiliateStatus=q('#affiliate-status');
+const registrationStatus=q('#registration-status'),registerButton=q('#btn-cadastrar'),pixSection=q('#pix');
+function renderAffiliate(){
+ if(!registration||registration.status==='cancelled'||!affiliateCode)return;
+ q('#affiliate-code').textContent=affiliateCode;
+ affiliateLink.value=new URL('/'+encodeURIComponent(affiliateCode),'https://creatorsexperiencebrasil.site').href;
+ affiliateResult.hidden=false;affiliateBtn.hidden=false;q('#affiliate-register').hidden=true;
+}
+function setAffiliateCode(code){
+ if(!affiliatePattern.test(code))throw Error('Código inválido.');
+ affiliateCode=code;savedAffiliateCode=code;try{localStorage.setItem(affiliateKey,code);}catch{}
+ if(form.elements.indicacao.value.trim().toUpperCase()===code){form.elements.indicacao.value='';try{localStorage.removeItem(referralKey);}catch{}}
+ renderAffiliate();summary();
+}
+async function affiliateAPI(path,payload){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+ try{
+  const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
+  const j=await r.json();if(!r.ok){const e=Error(j.error||'Não foi possível concluir.');e.status=r.status;throw e;}return j;
+ }finally{clearTimeout(timeout);}
+}
+function applyCheckout(result){
+ registration=result.registration;
+ if(!registration)return;
+ form.elements.nome.value=registration.name;
+ form.elements.whatsapp.value=registration.phone;
+ form.elements.indicacao.value=registration.referral||'';
+ for(const name of ['nome','whatsapp','indicacao'])form.elements[name].readOnly=true;
+ select.disabled=true;registerButton.hidden=true;registrationStatus.hidden=false;q('#btn-nova-inscricao').hidden=false;
+ pixSection.hidden=true;q('#pix-email').textContent='';q('#pix-chave').textContent='';q('#pix-qr').removeAttribute('src');
+ if(registration.status==='pending'&&result.payment){
+  q('#pix-email').textContent=result.payment.email;
+  q('#pix-chave').textContent=result.payment.payload;
+  q('#pix-qr').src=result.payment.qr;
+  pixSection.hidden=false;
+  registrationStatus.textContent='Cadastro realizado! O pagamento está liberado. Pague e envie o comprovante para confirmação.';
+ }else if(registration.status==='confirmed'){
+  registrationStatus.textContent='Sua inscrição está confirmada. Não é necessário pagar novamente.';
+ }else{
+  registrationStatus.textContent='Sua inscrição está cancelada ou indisponível. Consulte a equipe pelo WhatsApp.';
+ }
+ if(registration.status!=='cancelled'&&registration.affiliateCode)setAffiliateCode(registration.affiliateCode);
+ summary();
+}
+// A new person gets a new browser credential and a distinct server-issued link.
+q('#btn-nova-inscricao').addEventListener('click',()=>{
+ if(!confirm('Iniciar cadastro de outra pessoa? O link anterior continua válido, mas para acessar a inscrição anterior neste navegador você precisará recuperar o acesso com a equipe.'))return;
+ registrationToken=crypto.randomUUID();registration=null;affiliateCode='';savedAffiliateCode='';
+ try{localStorage.setItem(registrationTokenKey,registrationToken);localStorage.removeItem(affiliateKey);localStorage.removeItem(referralKey);}catch{}
+ form.reset();for(const name of ['nome','whatsapp','indicacao'])form.elements[name].readOnly=false;
+ select.disabled=false;registerButton.hidden=false;registerButton.disabled=false;
+ q('#btn-nova-inscricao').hidden=true;registrationStatus.hidden=true;registrationStatus.textContent='';
+ pixSection.hidden=true;q('#pix-email').textContent='';q('#pix-chave').textContent='';q('#pix-qr').removeAttribute('src');q('#pix-copiado').textContent='';
+ affiliateResult.hidden=true;affiliateBtn.hidden=true;affiliateLink.value='';q('#affiliate-code').textContent='';q('#affiliate-register').hidden=false;affiliateStatus.textContent='';
+ referral=incoming||'';if(referral){form.elements.indicacao.value=referral;try{localStorage.setItem(referralKey,JSON.stringify({code:referral,expires:Date.now()+30*86400000}));}catch{}}
+ summary();form.elements.nome.focus();
+});
+async function loadCheckout(){
+ const j=await affiliateAPI('/api/checkout',{clientToken:registrationToken});applyCheckout(j);return j;
 }
 affiliateBtn.addEventListener('click',async()=>{
- if(!affiliateCode){
-  affiliateCode=createAffiliateCode();
-  try{localStorage.setItem(affiliateKey,affiliateCode);}catch{}
-  renderAffiliate();
-  affiliateStatus.textContent='Código gerado! Copie o link e compartilhe.';
-  summary();
-  return;
- }
+ if(!registration||registration.status==='cancelled'||!affiliateCode)return;
  try{await navigator.clipboard.writeText(affiliateLink.value);affiliateStatus.textContent='Link copiado! Compartilhe com seus convidados.';}
  catch{affiliateLink.focus();affiliateLink.select();let copied=false;try{copied=document.execCommand('copy');}catch{}affiliateStatus.textContent=copied?'Link copiado! Compartilhe com seus convidados.':'Copie o link selecionado para compartilhar.';}
 });
 affiliateLink.addEventListener('click',()=>affiliateLink.select());
-renderAffiliate();
+const recoveryToken=location.hash.match(/^#recuperar=([a-f0-9]{64})$/)?.[1];
+if(recoveryToken){
+ q('#affiliate-recovery').hidden=false;
+ setTimeout(()=>q('#afiliados').scrollIntoView({block:'start'}),150);
+ q('#recover-affiliate').addEventListener('click',async()=>{
+  const b=q('#recover-affiliate');b.disabled=true;
+  try{await affiliateAPI('/api/affiliate/recover',{recoveryToken,clientToken:registrationToken});await loadCheckout();q('#affiliate-recovery').hidden=true;history.replaceState(null,'',location.pathname+location.search+'#afiliados');affiliateStatus.textContent='Código recuperado com sucesso neste navegador.';}
+  catch(e){affiliateStatus.textContent=e.message;b.disabled=false;}
+ });
+}
 function summary(){const t=data[select.value]||data['primeiro-lote'];q('#pix-valor').textContent=money(t.price);const fields=[['Nome:',form.elements.nome.value.trim()||'—'],['WhatsApp:',form.elements.whatsapp.value.trim()||'—'],['Ingresso:',`${t.label} · ${money(t.price)}`]];if(form.elements.indicacao.value.trim())fields.push(['Indicação:',form.elements.indicacao.value.trim()]);if(affiliateCode)fields.push(['Meu código de indicação:',affiliateCode]);const box=q('#resumo-inscricao');box.replaceChildren();fields.forEach(([label,value])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=label;d.append(b,document.createTextNode(' '+value));box.append(d);});}
 function setTicket(value){if(!data[value])return;select.value=value;document.querySelectorAll('[data-ticket]').forEach(b=>{const match=b.dataset.ticket===value;b.classList.toggle('is-on',match);if(b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',String(match));});summary();}
-select.addEventListener('change',()=>setTicket(select.value));document.querySelectorAll('[data-ticket]').forEach(b=>b.addEventListener('click',()=>{setTicket(b.dataset.ticket);q('#inscricao').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}));form.addEventListener('input',summary);form.addEventListener('submit',e=>e.preventDefault());
+select.addEventListener('change',()=>setTicket(select.value));document.querySelectorAll('[data-ticket]').forEach(b=>b.addEventListener('click',()=>{setTicket(b.dataset.ticket);q('#inscricao').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}));form.addEventListener('input',summary);form.addEventListener('submit',async e=>{
+ e.preventDefault();if(registration||registerButton.disabled)return;
+ const phone=form.elements.whatsapp.value.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+ if(phone.length<10||phone.length>11){form.elements.whatsapp.setCustomValidity('Informe um WhatsApp válido com DDD.');form.reportValidity();form.elements.whatsapp.setCustomValidity('');return;}
+ registerButton.disabled=true;registerButton.textContent='Registrando...';registrationStatus.hidden=false;registrationStatus.textContent='Salvando seu cadastro...';
+ try{
+   await affiliateAPI('/api/registrations',{name:form.elements.nome.value.trim(),phone:form.elements.whatsapp.value.trim(),referral:form.elements.indicacao.value.trim(),clientToken:registrationToken});
+   await loadCheckout();
+   if(!pixSection.hidden)pixSection.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+ }catch(e){registrationStatus.textContent=e.message||'Não foi possível concluir o cadastro. Tente novamente.';pixSection.hidden=true;}
+ finally{registerButton.disabled=false;registerButton.textContent='Cadastrar e liberar pagamento';}
+});
 form.elements.whatsapp.addEventListener('blur',()=>{const digits=form.elements.whatsapp.value.replace(/\D/g,'');if(digits.length===11){form.elements.whatsapp.value='('+digits.slice(0,2)+') '+digits.slice(2,7)+'-'+digits.slice(7);summary();}});
-const copyBtn=q('#btn-copiar-pix');const copyStatus=q('#pix-copiado');copyBtn.addEventListener('click',async()=>{const code=q('#pix-chave').textContent.trim();let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{const temp=document.createElement('textarea');temp.value=code;temp.style.position='fixed';temp.style.opacity='0';document.body.append(temp);temp.select();try{copied=document.execCommand('copy');}catch{}temp.remove();}copyStatus.textContent=copied?'Código Pix copiado!':'Selecione e copie o código Pix acima.';copyBtn.classList.toggle('is-copied',copied);if(copied){copyBtn.textContent='Copiado!';setTimeout(()=>{copyBtn.textContent='Copiar Pix';copyBtn.classList.remove('is-copied');},2000);}});
+const copyBtn=q('#btn-copiar-pix');const copyStatus=q('#pix-copiado');copyBtn.addEventListener('click',async()=>{if(!registration||registration.status!=='pending'||pixSection.hidden)return;const code=q('#pix-chave').textContent.trim();let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{const temp=document.createElement('textarea');temp.value=code;temp.style.position='fixed';temp.style.opacity='0';document.body.append(temp);temp.select();try{copied=document.execCommand('copy');}catch{}temp.remove();}copyStatus.textContent=copied?'Código Pix copiado!':'Selecione e copie o código Pix acima.';copyBtn.classList.toggle('is-copied',copied);if(copied){copyBtn.textContent='Copiado!';setTimeout(()=>{copyBtn.textContent='Copiar Pix';copyBtn.classList.remove('is-copied');},2000);}});
 const about=q('#sobre-evento');const revealAbout=()=>{if(location.hash==='#sobre-evento')about.open=true;};document.querySelectorAll('a[href="#sobre-evento"]').forEach(link=>link.addEventListener('click',()=>{about.open=true;}));window.addEventListener('hashchange',revealAbout);revealAbout();
 const more=q('#btn-mais');more.setAttribute('aria-controls','extra');more.addEventListener('click',()=>{const extra=q('#extra');extra.hidden=!extra.hidden;more.textContent=extra.hidden?'Para quem é o evento e o que você vai aprender':'Ocultar detalhes do evento';more.setAttribute('aria-expanded',String(!extra.hidden));});
-const openWpp=(text)=>window.open('https://wa.me/5562995360202?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');document.querySelectorAll('[data-wpp]').forEach(b=>b.addEventListener('click',()=>{const ticket=data[select.value]||data['primeiro-lote'];const type=b.dataset.wpp;if(type==='pix'&&!form.reportValidity())return;let msg='Olá! Gostaria de informações sobre o Creators Brasil Experience 2027, em 30 de janeiro.';if(type==='pix'){msg=`Olá! Gostaria de confirmar minha inscrição no Creators Brasil Experience 2027.\nIngresso: ${ticket.label} — ${money(ticket.price)}.\nNome: ${form.elements.nome.value.trim()||'Não informado'}\nWhatsApp: ${form.elements.whatsapp.value.trim()||'Não informado'}\nIndicação: ${form.elements.indicacao.value.trim()||'Não informado'}\nVou enviar o comprovante do Pix em seguida.`;if(affiliateCode)msg+='\nMeu código de indicação: '+affiliateCode;}if(type==='cartao')msg=`Olá! Gostaria de consultar o pagamento por cartão para o Creators Brasil Experience 2027 (${ticket.label} — ${money(ticket.price)}).`;openWpp(msg);}));
+const openWpp=(text)=>window.open('https://wa.me/5562995360202?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
+document.querySelectorAll('[data-wpp]').forEach(b=>b.addEventListener('click',()=>{
+ const ticket=data[select.value]||data['primeiro-lote'],type=b.dataset.wpp;
+ let msg='Olá! Gostaria de informações sobre o Creators Brasil Experience 2027, em 30 de janeiro.';
+ if(type==='pix'||type==='cartao'){
+  if(!registration||registration.status!=='pending'||pixSection.hidden){q('#inscricao').scrollIntoView({block:'start'});return;}
+  msg=[type==='pix'?'Olá! Gostaria de confirmar minha inscrição no Creators Brasil Experience 2027.':'Olá! Gostaria de consultar o pagamento por cartão do Creators Brasil Experience 2027.','Ingresso: '+ticket.label+' — '+money(ticket.price)+'.','Nome: '+registration.name,'WhatsApp: '+registration.phone,'Indicação: '+(registration.referral||'Não informado'),'Meu código de indicação: '+affiliateCode,'Registro: '+registration.id].join('\n');
+  if(type==='pix')msg+='\nVou enviar o comprovante do Pix em seguida.';
+ }
+ openWpp(msg);
+}));
 const modal=q('#modal-grupo-whatsapp');function toggleModal(open){modal.classList.toggle('is-open',open);modal.classList.toggle('is-closed',!open);modal.setAttribute('aria-hidden',String(!open));document.body.classList.toggle('modal-open',open);if(open)q('#btn-fechar-grupo').focus();else q('#open-group').focus();}q('#open-group').addEventListener('click',()=>toggleModal(true));q('#btn-fechar-grupo').addEventListener('click',e=>{e.preventDefault();toggleModal(false);});modal.addEventListener('click',e=>{if(e.target===modal)toggleModal(false);});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))toggleModal(false);});
 setTicket(select.value);
+// The browser token is only an identifier; the server decides if the checkout is unlocked.
+registerButton.disabled=true;
+loadCheckout().catch(e=>{if(e.status!==404&&!registration){registrationStatus.hidden=false;registrationStatus.textContent='Não foi possível verificar um cadastro anterior. Você pode tentar cadastrar novamente.';}}).finally(()=>{registerButton.disabled=false;});
 const eventDate = new Date('2027-01-30T00:00:00-03:00').getTime();
 function updateCountdown(){
  const remaining=Math.max(0,Math.floor((eventDate-Date.now())/1000));

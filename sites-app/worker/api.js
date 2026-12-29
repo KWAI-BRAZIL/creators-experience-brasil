@@ -57,8 +57,13 @@ async function logout(request,env){
   const token=sessionToken(request);if(token)await env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash=? AND owner_id=?').bind(await digest(token),request.headers.get('oai-authenticated-user-id')).run();
   const response=json({ok:true});response.headers.set('set-cookie',sessionCookie('',0));return response;
 }
+const publicFrontendOrigins=new Set(['https://creatorsexperiencebrasil.site','https://www.creatorsexperiencebrasil.site']);
+const publicFrontendRoutes=new Set(['/api/registrations','/api/checkout','/api/affiliate/code','/api/affiliate/recover']);
 async function readBody(request) {
-  if(request.headers.get('origin')!==new URL(request.url).origin)return null;
+  const url=new URL(request.url), origin=request.headers.get('origin');
+  // Vercel forwards the public POST routes from the two event domains.
+  // Administrative routes keep their original strict same-origin check.
+  if(origin!==url.origin&&!(publicFrontendRoutes.has(url.pathname)&&publicFrontendOrigins.has(origin)))return null;
   if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return null;
   const raw=await request.text();
   if(raw.length>12000)return null;
@@ -69,13 +74,13 @@ async function digest(value) {
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 }
-async function ensureAffiliateCode(db,hash,requested){
+async function ensureAffiliateCode(db,hash){
   const registration=await db.prepare('SELECT affiliate_code FROM registrations WHERE client_hash=? ORDER BY created_at LIMIT 1').bind(hash).first();
   if(registration)return registration.affiliate_code;
   const draft=await db.prepare('SELECT affiliate_code FROM affiliate_drafts WHERE client_hash=?').bind(hash).first();
   if(draft)return draft.affiliate_code;
   for(let i=0;i<4;i++){
-    const code=i===0&&normalizeCode(requested)||makeCode();
+    const code=makeCode();
     await db.prepare('INSERT OR IGNORE INTO affiliate_drafts(client_hash,affiliate_code,created_at) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM registrations WHERE affiliate_code=?)').bind(hash,code,iso(),code).run();
     const result=await db.prepare('SELECT affiliate_code FROM affiliate_drafts WHERE client_hash=?').bind(hash).first();
     if(result)return result.affiliate_code;
@@ -113,10 +118,10 @@ async function createRegistration(db,body,admin=false) {
   const registeredPhone=await db.prepare('SELECT client_hash FROM registrations WHERE phone=?').bind(phone).first();
   if(registeredPhone&&(admin||registeredPhone.client_hash!==await digest(token)))return error('Já existe uma inscrição com este WhatsApp. Consulte a equipe para recuperar o acesso.',409);
   const hash=admin?(normalizeCode(body.affiliateCode)?(await db.prepare('SELECT client_hash FROM affiliate_drafts WHERE affiliate_code=?').bind(normalizeCode(body.affiliateCode)).first())?.client_hash||null:null):await digest(token);
-  const code=admin?(normalizeCode(body.affiliateCode)||makeCode()):await ensureAffiliateCode(db,hash,body.affiliateCode);
+  const code=admin?(normalizeCode(body.affiliateCode)||makeCode()):await ensureAffiliateCode(db,hash);
   if(ref===code)return error('O código de indicação não pode ser o seu próprio código.');
   const id=crypto.randomUUID();
-  // The same browser and the same phone cannot open multiple registrations.
+  // The same browser session and phone cannot open multiple registrations. New registrations use a fresh random browser token.
   const written=await db.prepare("INSERT OR IGNORE INTO registrations (id,name,phone,affiliate_code,referral_code,referral_note,client_hash,status,created_at) SELECT ?,?,?,?,?,?,?,'pending',? WHERE ? IS NULL OR NOT EXISTS (SELECT 1 FROM registrations WHERE client_hash=?)").bind(id,name,phone,code,ref,note||null,hash,iso(),hash,hash).run();
   if(written.meta.changes>0)return json({ok:true,id,affiliateCode:code},201);
   const existing=await db.prepare('SELECT id,affiliate_code,client_hash,status FROM registrations WHERE phone=?').bind(phone).first();

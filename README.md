@@ -1,23 +1,20 @@
 # Creators Brasil Experience 2027
 
-## Versão atual: aplicação completa
+## Site público e painel
+- Site: https://creatorsexperiencebrasil.site/
+- Painel: https://creatorsexperiencebrasil.site/creatorsbradmin
+- Código do Worker/D1: [sites-app](sites-app/README.md)
 
-O código atual do evento está em [`sites-app/`](sites-app/README.md). Inclui landing page, cadastro obrigatório antes do pagamento, painel protegido, afiliados, links personalizados, rastreamento de cliques, comissões e migrações do banco D1.
+O site na Vercel usa o front atualizado, sem a chave, o QR Code ou o código Pix no HTML inicial. A pessoa informa nome e WhatsApp, a API cria uma inscrição com código de afiliado exclusivo e só então libera a chave Pix, QR e link. Recarregar mantém o cadastro e o código; o botão "Cadastrar outra pessoa" inicia uma nova inscrição. A confirmação de pagamento permanece manual.
 
-- [Documentação da aplicação](sites-app/README.md)
-- [Site publicado](https://creatorsbrasilexperience.frillychick32.chatgpt.site/)
-- [Painel administrativo](https://creatorsbrasilexperience.frillychick32.chatgpt.site/creatorsbradmin)
+A Vercel encaminha a página e as rotas públicas específicas ao backend existente (incluindo o acesso por nome ou código de afiliado), preservando a URL do domínio e o banco único de inscrições e cliques. O painel administrativo redireciona ao host original, exige a conta proprietária e sua senha. O backend público não libera operações administrativas.
 
-Para validar a aplicação, execute `cd sites-app && npm test`. A versão atual exige backend Cloudflare Worker/D1 e configuração de segredos de runtime; não é uma aplicação HTML puramente estática.
+## Deploy Vercel
 
-## Exportação estática anterior (legado)
+Configure a raiz deste repositório como Root Directory. O `vercel.json` executa `node scripts/build-vercel.mjs` e publica apenas `public/`. Os arquivos estáticos legados de pagamento foram removidos da versão atual; somente o backend fornece o Pix após o cadastro. O arquivo não deve ser republicado a partir de versões anteriores.
 
-Os arquivos `index.html`, `assets/`, `_redirects` e `vercel.json` da raiz foram mantidos para preservar o histórico e evitar alterar uma eventual publicação estática existente. Eles não incluem as proteções e integrações da versão atual. **Não utilize a versão estática antiga para receber novas inscrições/pagamentos.** Para isso, use o Site publicado ou configure o backend atualizado.
+## Validação
+- `node scripts/build-vercel.mjs` — gera apenas a página pública e as cinco imagens autorizadas.
+- `cd sites-app && npm test` — valida gates, códigos exclusivos, links especiais, cliques, login, comissões e CSRF usando SQLite e Pix fictício.
 
-O repositório é público. Não foram exportadas senhas, sessões, dados do banco de produção nem os valores de pagamento da versão atual. O Pix e a confirmação do repasse permanecem manuais.
-
-O projeto estático Vercel redireciona `/creatorsbradmin` (e `/admin`) ao painel protegido hospedado no ChatGPT Sites. Esse redirecionamento não transfere o backend nem mantém o domínio Vercel na barra de endereços.
-
-### Links de afiliados
-
-O domínio https://creatorsexperiencebrasil.site/ redireciona os seis nomes de afiliados especiais e os códigos `CBE-` para o backend original, preservando a rota de indicação. O painel e os links gerados usam o domínio personalizado; o banco e a autenticação continuam no ChatGPT Sites.
+O código no GitHub não contém segredos de runtime nem dados do banco. O backend está hospedado no ChatGPT Sites, e não é migrado para a Vercel.

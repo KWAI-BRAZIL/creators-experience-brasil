@@ -74,6 +74,19 @@ const again=await call('/api/registrations',reg1,{});assert.equal(again.status,2
 const duplicate=await call('/api/registrations',{...reg1,clientToken:crypto.randomUUID()},{});assert.equal(duplicate.status,409);assert.equal(duplicate.data.affiliateCode,undefined);
 const reg2={name:'Pessoa Dois (teste)',phone:'62900000002',referral:reg1.affiliateCode,affiliateCode:'CBE-BBBBBBBBBBBB',clientToken:crypto.randomUUID()};
 const r2=await call('/api/registrations',reg2,{});assert.equal(r2.status,201);
+assert.match(r2.data.affiliateCode,/^CBE-[A-F0-9]{12}$/);
+assert.notEqual(r2.data.affiliateCode,reg1.affiliateCode);
+assert.notEqual(r2.data.affiliateCode,reg2.affiliateCode,'Public callers cannot choose their new code');
+reg2.affiliateCode=r2.data.affiliateCode;
+assert.equal((await call('/api/registrations',reg2,{})).data.affiliateCode,reg2.affiliateCode);
+for(const frontend of ['https://creatorsexperiencebrasil.site','https://www.creatorsexperiencebrasil.site']){
+ const req=new Request(origin+'/api/checkout',{method:'POST',headers:{origin:frontend,'content-type':'application/json'},body:JSON.stringify({clientToken:reg2.clientToken})});
+ const response=await worker.fetch(req,env);assert.equal(response.status,200);assert.equal((await response.json()).registration.affiliateCode,reg2.affiliateCode);
+ const adminCross=await worker.fetch(new Request(origin+'/api/admin/action',{method:'POST',headers:{...owner,origin:frontend,'content-type':'application/json'},body:JSON.stringify({id:r2.data.id,action:'confirm'})}),env);
+ assert.equal(adminCross.status,400);
+}
+const unknownPublic=await worker.fetch(new Request(origin+'/api/checkout',{method:'POST',headers:{origin:'https://untrusted.example.invalid','content-type':'application/json'},body:JSON.stringify({clientToken:reg2.clientToken})}),env);
+assert.equal(unknownPublic.status,400);
 // Clicks are persisted and attributed to the specific affiliate for valid landing visits.
 const clickTotal=async code=>(await call('/api/admin/data')).data.registrations.find(r=>r.affiliate_code===code).click_count;
 assert.equal(await clickTotal(reg1.affiliateCode),1);

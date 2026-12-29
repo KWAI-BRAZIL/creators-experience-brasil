@@ -9,41 +9,66 @@
       "source": "/admin",
       "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/creatorsbradmin",
       "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/"
+    },
+    {
+      "source": "/index.html",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/index.html"
+    },
+    {
+      "source": "/api/registrations",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/api/registrations"
+    },
+    {
+      "source": "/api/checkout",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/api/checkout"
+    },
+    {
+      "source": "/api/affiliate/code",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/api/affiliate/code"
+    },
+    {
+      "source": "/api/affiliate/recover",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/api/affiliate/recover"
     },
     {
       "source": "/nara-batista",
-      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/nara-batista",
-      "permanent": false
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/nara-batista"
     },
     {
       "source": "/danniel-paniago",
-      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/danniel-paniago",
-      "permanent": false
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/danniel-paniago"
     },
     {
       "source": "/danilo-nakaw",
-      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/danilo-nakaw",
-      "permanent": false
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/danilo-nakaw"
     },
     {
       "source": "/keven-borges",
-      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/keven-borges",
-      "permanent": false
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/keven-borges"
     },
     {
       "source": "/pedro-borges-mmn-news",
-      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/pedro-borges-mmn-news",
-      "permanent": false
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/pedro-borges-mmn-news"
     },
     {
       "source": "/marya-clara-metodo-myc",
-      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/marya-clara-metodo-myc",
-      "permanent": false
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/marya-clara-metodo-myc"
     },
     {
-      "source": "/CBE-:code([A-F0-9]{12})",
-      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/CBE-:code",
-      "permanent": false
+      "source": "/CBE-:code([A-Fa-f0-9]{12})",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/CBE-:code"
+    },
+    {
+      "source": "/assets/:path*",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/assets/:path*"
     }
-  ]
+  ],
+  "buildCommand": "node scripts/build-vercel.mjs",
+  "outputDirectory": "public"
 }
