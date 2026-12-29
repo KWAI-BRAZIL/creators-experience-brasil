@@ -28,12 +28,13 @@ export default {
       return new Response('Método não permitido', {status:405,headers:{Allow:'GET, HEAD'}});
     }
     const publicRefPath=path.startsWith('/vip/')?path.slice(4):path;
-    const legacyCodePath=/^\/CBE-[A-F0-9]{12}\/?$/i.test(publicRefPath);
+    const legacyCodePath=publicRefPath.match(/^\/(CBE-[A-F0-9]{12})\/?$/i);
     const isHome=path==='/'||path==='/index.html';
-    const affiliateMatch=(!isHome&&!legacyCodePath)?await resolveAffiliatePath(env.DB,publicRefPath):null;
-    if(affiliateMatch?.compact){
+    const affiliateMatch=legacyCodePath?await resolveAffiliateCode(env.DB,legacyCodePath[1].toUpperCase()):!isHome?await resolveAffiliatePath(env.DB,publicRefPath):null;
+    if(affiliateMatch?.disabled)return new Response(request.method==='HEAD'?null:missingAffiliatePage.replaceAll('Link de indicação não encontrado','Link de indicação desativado'),{status:410,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+    if(affiliateMatch?.compact||(affiliateMatch?.preferredSlug&&affiliateMatch.preferredSlug!==affiliateMatch.slug)){
       // Preserve UTM/referral parameters and redirect to the actual slug; only the destination counts a click.
-      const destination=new URL('/'+affiliateMatch.slug,path.startsWith('/vip/')?'https://www.creatorsexperiencebrasil.site':url.origin);
+      const destination=new URL('/'+(affiliateMatch.preferredSlug||affiliateMatch.slug),path.startsWith('/vip/')?'https://www.creatorsexperiencebrasil.site':url.origin);
       destination.search=url.search;
       return new Response(null,{status:302,headers:{Location:destination.href,'cache-control':'no-store'}});
     }

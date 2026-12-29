@@ -349,7 +349,11 @@ function applyCheckout(result){
  }else{
   registrationStatus.textContent='Sua inscrição está cancelada ou indisponível. Consulte a equipe pelo WhatsApp.';
  }
- if(registration.status!=='cancelled'&&registration.affiliateCode)setAffiliateCode(registration.affiliateCode);
+ if(registration.affiliateDisabled){
+  affiliateCode='';savedAffiliateCode='';savedAffiliateSlug='';
+  try{localStorage.removeItem(affiliateKey);localStorage.removeItem(affiliateSlugKey);}catch{}
+  affiliateResult.hidden=true;affiliateBtn.hidden=true;affiliateLink.value='';q('#affiliate-register').hidden=true;affiliateStatus.textContent='Seu link de indicação está desativado. Consulte a equipe.';
+ }else if(registration.status!=='cancelled'&&registration.affiliateCode)setAffiliateCode(registration.affiliateCode);
  summary();
 }
 // A new person gets a new browser credential and a distinct server-issued link.
