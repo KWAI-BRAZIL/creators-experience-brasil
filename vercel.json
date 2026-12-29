@@ -4,5 +4,17 @@
       "source": "/CBE-:code([A-F0-9]{12})",
       "destination": "/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/creatorsbradmin",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/creatorsbradmin",
+      "permanent": false
+    },
+    {
+      "source": "/admin",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/creatorsbradmin",
+      "permanent": false
+    }
   ]
 }

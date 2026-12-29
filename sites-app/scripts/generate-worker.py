@@ -15,7 +15,12 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     if (path.startsWith('/api/')) return handleApi(request,env,path);
-    if (path === '/admin' || path === '/admin/') return adminResponse(request,env);
+    // The old URL remains a temporary redirect; authorization is unchanged.
+    if (path === '/admin' || path === '/admin/' || path === '/creatorsbradmin/') {
+      if (!['GET','HEAD'].includes(request.method)) return new Response('Método não permitido',{status:405,headers:{Allow:'GET, HEAD'}});
+      return new Response(null,{status:302,headers:{Location:'/creatorsbradmin'+url.search,'cache-control':'no-store'}});
+    }
+    if (path === '/creatorsbradmin') return adminResponse(request,env);
     if (!['GET','HEAD'].includes(request.method)) {
       return new Response('Método não permitido', {status:405,headers:{Allow:'GET, HEAD'}});
     }

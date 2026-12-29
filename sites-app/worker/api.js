@@ -14,7 +14,7 @@ const normalizePhone=v=>{let p=textValue(v,35).replace(/\D/g,'');if((p.length===
 const json=(payload,status=200)=>new Response(JSON.stringify(payload),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const error=(message,status=400)=>json({error:message},status);
 const isOwner=(request,env)=>Boolean(env.ADMIN_EMAIL && request.headers.get('oai-authenticated-user-id') && request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase()===env.ADMIN_EMAIL.trim().toLowerCase());
-const signInPath='/signin-with-chatgpt?return_to=%2Fadmin';
+const signInPath='/signin-with-chatgpt?return_to=%2Fcreatorsbradmin';
 const randomHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
 const sessionToken=request=>request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-cbe_admin=([a-f0-9]{64})(?:;|$)/)?.[1]||'';
 const sessionCookie=(token,age)=>'__Host-cbe_admin='+token+'; Path=/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Strict';

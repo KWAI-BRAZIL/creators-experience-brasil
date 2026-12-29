@@ -13,16 +13,21 @@ const origin='https://creatorsbrasilexperience.frillychick32.chatgpt.site';
 const owner={ 'oai-authenticated-user-id':'test-owner', 'oai-authenticated-user-email':'owner@example.invalid'};
 const password='test-password-not-real';const salt=Buffer.from('1234567890abcdef1234567890abcdef','hex');const fakePix='TEST_ONLY_NOT_A_PAYMENT';const fakeQr='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=';const env={DB,PAYMENT_EMAIL:'payment@example.invalid',PAYMENT_PAYLOAD:fakePix,PAYMENT_QR_BASE64:fakeQr,ADMIN_EMAIL:'owner@example.invalid',ADMIN_LOGIN_EMAIL:'login@example.invalid',ADMIN_PASSWORD_VERIFIER:salt.toString('hex')+':'+pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')};
 async function call(path,body,headers=owner){const h={...headers};if(body){h.origin=origin;h['content-type']='application/json'}const r=await worker.fetch(new Request(origin+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined}),env);return{status:r.status,cookie:r.headers.get('set-cookie'),data:r.headers.get('content-type')?.includes('json')?await r.json():await r.text()}}
-assert.equal((await call('/admin',null,{})).status,401);
-assert.equal((await call('/admin',null,{'oai-authenticated-user-id':'other','oai-authenticated-user-email':'other@example.invalid'})).status,403);
-assert.match((await call('/admin')).data,/Entrar no painel/);
+assert.equal((await call('/creatorsbradmin',null,{})).status,401);
+const oldAdmin=await worker.fetch(new Request(origin+'/admin?utm_source=test'),env);
+assert.equal(oldAdmin.status,302);assert.equal(oldAdmin.headers.get('location'),'/creatorsbradmin?utm_source=test');
+const canonical=await worker.fetch(new Request(origin+'/creatorsbradmin/'),env);assert.equal(canonical.status,302);assert.equal(canonical.headers.get('location'),'/creatorsbradmin');
+assert.match((await call('/creatorsbradmin',null,{})).data,/return_to=%2Fcreatorsbradmin/);
+
+assert.equal((await call('/creatorsbradmin',null,{'oai-authenticated-user-id':'other','oai-authenticated-user-email':'other@example.invalid'})).status,403);
+assert.match((await call('/creatorsbradmin')).data,/Entrar no painel/);
 assert.equal((await call('/api/admin/data')).status,401);
 assert.equal((await call('/api/admin/login',{email:'login@example.invalid',password:'wrong'})).status,401);
 const login=await call('/api/admin/login',{email:'login@example.invalid',password});
 assert.equal(login.status,200);
 assert.match(login.cookie,/HttpOnly; Secure; SameSite=Strict/);
 owner.cookie=login.cookie.split(';')[0];
-assert.match((await call('/admin')).data,/Painel administrativo/);
+assert.match((await call('/creatorsbradmin')).data,/Painel administrativo/);
 assert.equal((await call('/api/admin/data',null,{...owner,cookie:'__Host-cbe_admin='+'0'.repeat(64)})).status,401);
 assert.equal((await call('/api/admin/data',null,{})).status,403);
 assert.equal((await call('/api/admin/data')).data.registrations.length,0);
