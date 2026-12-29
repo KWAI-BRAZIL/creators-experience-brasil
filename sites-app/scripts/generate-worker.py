@@ -27,7 +27,17 @@ export default {
     if (!['GET','HEAD'].includes(request.method)) {
       return new Response('Método não permitido', {status:405,headers:{Allow:'GET, HEAD'}});
     }
-    if (path === '/' || path === '/index.html' || /^\/CBE-[A-F0-9]{12}\/?$/i.test(path) || await isSpecialPath(env.DB,path.startsWith('/vip/')?path.slice(4):path)) {
+    const publicRefPath=path.startsWith('/vip/')?path.slice(4):path;
+    const legacyCodePath=/^\/CBE-[A-F0-9]{12}\/?$/i.test(publicRefPath);
+    const isHome=path==='/'||path==='/index.html';
+    const affiliateMatch=(!isHome&&!legacyCodePath)?await resolveAffiliatePath(env.DB,publicRefPath):null;
+    if(affiliateMatch?.compact){
+      // Preserve UTM/referral parameters and redirect to the actual slug; only the destination counts a click.
+      const destination=new URL('/'+affiliateMatch.slug,path.startsWith('/vip/')?'https://www.creatorsexperiencebrasil.site':url.origin);
+      destination.search=url.search;
+      return new Response(null,{status:302,headers:{Location:destination.href,'cache-control':'no-store'}});
+    }
+    if (isHome || legacyCodePath || affiliateMatch) {
       await countReferralVisit(request,env,url);
       return new Response(request.method === 'HEAD' ? null : page, {
         headers: {'content-type':'text/html; charset=utf-8','cache-control':'no-store'}
@@ -38,6 +48,7 @@ export default {
       const body = request.method === 'HEAD' ? null : Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
       return new Response(body,{headers:{'content-type':type,'cache-control':'private, max-age=86400'}});
     }
+    if(/^\/[a-z0-9-]+\/?$/i.test(publicRefPath))return new Response(request.method==='HEAD'?null:missingAffiliatePage,{status:404,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
     return new Response('Página não encontrada',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});
   }
 };

@@ -32,3 +32,5 @@ A modalidade VIP é individual, custa R$ 297,00 e tem 10 vagas no total (pendent
 Novos cadastros recebem um slug imutável de primeiro nome e sobrenome (sem acentos; sufixos numéricos em caso de conflito). O código interno permanece como identificador único de cliques, indicações e comissões. Links antigos e links VIP continuam funcionando; aliases de novas inscrições também são exibidos no painel e exportados no CSV.
 
 Os links antigos são preenchidos pelo backend em lotes limitados, sem apagar registros ou alterar códigos internos. Vinculações a um afiliado VIP existente exigem aprovação explícita de uma inscrição específica. O painel consolida os cliques e indicações do código anterior na identidade VIP. As aprovações de produção ficam apenas na configuração privada do Worker, não no repositório público.
+
+Links sem hífen (por exemplo, /nomesobrenome) redirecionam para o slug oficial somente se houver um único afiliado correspondente. O redirecionamento preserva UTMs e a atribuição; links ambíguos ou inexistentes retornam uma página de orientação, sem creditar outro afiliado.

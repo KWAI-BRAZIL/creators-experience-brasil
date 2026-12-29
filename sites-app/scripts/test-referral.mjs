@@ -23,7 +23,8 @@ for(const asset of assetFiles){
   assert.equal(r.status,200);
   assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(new URL('../web/assets/'+asset,import.meta.url)));
 }
-assert.equal((await worker.fetch(new Request(origin+'/invalid'))).status,404);
+const missing=await worker.fetch(new Request(origin+'/invalid'));assert.equal(missing.status,404);assert.match(missing.headers.get('content-type'),/text\/html/);assert.match(await missing.text(),/Link de indicação não encontrado/);
+assert.equal((await worker.fetch(new Request(origin+'/vip/'+good.toLowerCase()))).status,200);
 assert.equal((await worker.fetch(new Request(origin+'/assets/pix-creators-97.png'))).status,404);
 assert.match(html,/<section class="pix-section" id="pix" hidden>/);
 assert.match(html,/<button type="button" id="affiliate-generate" class="primary-btn" hidden>/);

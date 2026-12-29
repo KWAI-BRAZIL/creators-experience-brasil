@@ -73,7 +73,7 @@
       "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/assets/:path*"
     },
     {
-      "source": "/:slug([a-z0-9][a-z0-9-]{1,78}[a-z0-9])",
+      "source": "/:slug([A-Za-z0-9][A-Za-z0-9-]{1,78}[A-Za-z0-9])",
       "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/vip/:slug"
     }
   ],

@@ -60,23 +60,32 @@ async function backfillAffiliateLinks(env){
     }
   }catch(err){console.error('Affiliate link maintenance failed',err?.name||'Error');}
 }
+async function resolveAffiliateSlug(db,slug){
+  // Exact paths always take priority, including pre-existing special and regular links.
+  if(specialBySlug.has(slug))return {slug,referral:slug,compact:false};
+  if(!db||!validVIPSlug(slug)||unavailableVIPSlug(slug))return null;
+  const exact=await db.prepare('SELECT slug,slug AS referral FROM vip_affiliates WHERE slug=? UNION ALL SELECT affiliate_slug AS slug,COALESCE(linked_vip_slug,affiliate_code) AS referral FROM registrations WHERE affiliate_slug=? LIMIT 1').bind(slug,slug).first();
+  if(exact)return {...exact,compact:false};
+  // A missing hyphen is recoverable only if every matching record identifies the same affiliate.
+  if(slug.includes('-'))return null;
+  const matches=new Map(specialAffiliates.filter(a=>a.slug.replaceAll('-','')===slug).map(a=>[a.slug,{slug:a.slug,referral:a.slug}]));
+  const rows=await db.prepare(`SELECT MIN(slug) AS slug,referral FROM (
+    SELECT affiliate_slug AS slug,COALESCE(linked_vip_slug,affiliate_code) AS referral FROM registrations WHERE REPLACE(affiliate_slug,'-','')=?
+    UNION ALL SELECT slug,slug AS referral FROM vip_affiliates WHERE REPLACE(slug,'-','')=?
+  ) GROUP BY referral LIMIT 2`).bind(slug,slug).all();
+  for(const row of rows.results||[])matches.set(row.referral,row);
+  if(matches.size!==1)return null;
+  return {...matches.values().next().value,compact:true};
+}
 async function normalizeReferral(db,value){
   const code=normalizeCode(value);if(code){if(!db)return code;const row=await db.prepare('SELECT linked_vip_slug FROM registrations WHERE affiliate_code=?').bind(code).first();return row?.linked_vip_slug||code;}
-  const slug=slugify(value);
-  if(specialBySlug.has(slug))return slug;
-  if(!db||!validVIPSlug(slug)||unavailableVIPSlug(slug))return null;
-  const vip=await db.prepare('SELECT slug FROM vip_affiliates WHERE slug=?').bind(slug).first();
-  if(vip)return vip.slug;
-  const registered=await db.prepare('SELECT affiliate_code,linked_vip_slug FROM registrations WHERE affiliate_slug=?').bind(slug).first();
-  return registered?.linked_vip_slug||registered?.affiliate_code||null;
+  return (await resolveAffiliateSlug(db,slugify(value)))?.referral||null;
 }
-async function isSpecialPath(db,path){
-  if(!/^\/[a-z0-9-]+\/?$/i.test(path))return false;
-  const slug=path.replace(/^\/|\/$/g,'').toLowerCase();
-  if(specialBySlug.has(slug))return true;
-  if(!db||!validVIPSlug(slug)||unavailableVIPSlug(slug))return false;
-  return !!await db.prepare('SELECT slug FROM vip_affiliates WHERE slug=? UNION ALL SELECT affiliate_slug AS slug FROM registrations WHERE affiliate_slug=? LIMIT 1').bind(slug,slug).first();
+async function resolveAffiliatePath(db,path){
+  if(!/^\/[a-z0-9-]+\/?$/i.test(path))return null;
+  return await resolveAffiliateSlug(db,path.replace(/^\/|\/$/g,'').toLowerCase());
 }
+const missingAffiliatePage='<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Link de indicação não encontrado</title><body style="margin:0;background:#08080c;color:#f8f8fc;font:16px/1.6 system-ui,sans-serif;padding:32px;display:grid;min-height:80vh;place-items:center"><main style="max-width:440px"><h1 style="font-size:1.65rem;line-height:1.2">Link de indicação não encontrado</h1><p>Confira o endereço com a pessoa que te convidou. Assim, sua indicação será registrada corretamente.</p><a href="/" style="color:#08080c;background:#d4af37;padding:12px 18px;border-radius:6px;font-weight:700;display:inline-block;text-decoration:none">Ir ao site sem indicação</a></main></body></html>';
 const sortNames=(a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.affiliate_code.localeCompare(b.affiliate_code);
 async function createVIPAffiliate(db,body){
   const name=textValue(body.name,120),slug=textValue(body.slug,120).toLowerCase();

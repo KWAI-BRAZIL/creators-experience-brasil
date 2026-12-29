@@ -12,6 +12,7 @@ sqlite.exec(readFileSync(new URL('../drizzle/0004_vip_affiliates.sql',import.met
 sqlite.exec(readFileSync(new URL('../drizzle/0005_ticket_types.sql',import.meta.url),'utf8'));
 sqlite.exec(readFileSync(new URL('../drizzle/0006_affiliate_slugs.sql',import.meta.url),'utf8'));
 sqlite.exec(readFileSync(new URL('../drizzle/0007_linked_vip_affiliates.sql',import.meta.url),'utf8'));
+sqlite.exec(readFileSync(new URL('../drizzle/0008_compact_affiliate_links.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){const s=sqlite.prepare(sql);return{bind(...a){return{async run(){const r=s.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return s.get(...a)||null},async all(){return{results:s.all(...a)}}}},async all(){return{results:s.all()}},async first(){return s.get()||null}}}};
 const origin='https://creatorsbrasilexperience.frillychick32.chatgpt.site';
 const owner={ 'oai-authenticated-user-id':'test-owner', 'oai-authenticated-user-email':'owner@example.invalid'};
@@ -284,6 +285,35 @@ const newNamed=await call('/api/registrations',{name:'Novo Indicado VIP',phone:'
 assert.equal(newNamed.status,201);
 assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===newNamed.data.id).referral_code,'danniel-paniago');
 delete env.AFFILIATE_LINK_APPROVALS;
+// A copied link missing hyphens redirects to the canonical alias, preserving attribution and UTMs.
+const compact=await worker.fetch(new Request(origin+'/vip/joaosilva?utm_source=teste'),env);
+assert.equal(compact.status,302);assert.equal(compact.headers.get('location'),'https://www.creatorsexperiencebrasil.site/joao-silva?utm_source=teste');
+const compactNative=await worker.fetch(new Request(origin+'/JOAOSILVA'),env);
+assert.equal(compactNative.status,302);assert.equal(compactNative.headers.get('location'),origin+'/joao-silva');
+const beforeCompactClick=await clickTotal(first.affiliateCode);
+assert.equal((await call('/joaosilva',null,{})).status,302);
+assert.equal(await clickTotal(first.affiliateCode),beforeCompactClick);
+assert.equal((await call('/vip/JOAO-SILVA',null,{})).status,200);
+assert.equal(await clickTotal(first.affiliateCode),beforeCompactClick+1);
+const viaCompact=await call('/api/registrations',{name:'Visitante Sem Hífen',phone:'62999900601',clientToken:crypto.randomUUID(),referral:'joaosilva'},{});
+assert.equal(viaCompact.status,201);
+assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===viaCompact.data.id).referral_code,first.affiliateCode);
+// Named VIPs, custom VIPs and linked affiliates all support the same safe fallback.
+for(const a of JSON.parse(readFileSync(new URL('../worker/special-affiliates.json',import.meta.url),'utf8'))){
+ const res=await worker.fetch(new Request(origin+'/vip/'+a.slug.replaceAll('-','')),env);
+ assert.equal(res.status,302);assert.equal(res.headers.get('location'),'https://www.creatorsexperiencebrasil.site/'+a.slug);
+}
+const customCompact=await worker.fetch(new Request(origin+'/vip/parceiroandre'),env);assert.equal(customCompact.status,302);
+assert.equal(customCompact.headers.get('location'),'https://www.creatorsexperiencebrasil.site/parceiro-andre');
+assert.equal((await call('/vip/'+first.affiliateCode.toLowerCase(),null,{})).status,200);
+const ambigA=await call('/api/admin/vip-affiliates',{name:'Ana Bela',slug:'ana-bela'});
+const ambigB=await call('/api/admin/vip-affiliates',{name:'An A Bela',slug:'an-abela'});
+assert.equal(ambigA.status,201);assert.equal(ambigB.status,201);
+const ambiguous=await worker.fetch(new Request(origin+'/vip/anabela'),env);
+assert.equal(ambiguous.status,404);assert.match(ambiguous.headers.get('content-type'),/text\/html/);assert.match(await ambiguous.text(),/Link de indicação não encontrado/);
+assert.equal((await call('/ana-bela',null,{})).status,200);assert.equal((await call('/an-abela',null,{})).status,200);
+const ambiguousBuyer=await call('/api/registrations',{name:'Visitante Sem Identidade',phone:'62999900602',clientToken:crypto.randomUUID(),referral:'anabela'},{});
+assert.equal(ambiguousBuyer.status,201);assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===ambiguousBuyer.data.id).referral_code,null);
 const csrf=await worker.fetch(new Request(origin+'/api/admin/action',{method:'POST',headers:{...owner,origin:'https://wrong.example.invalid','content-type':'application/json'},body:JSON.stringify({id:manual.data.id,action:'confirm'})}),env);assert.equal(csrf.status,400);
 assert.equal((await call('/api/admin/logout',{})).status,200);
 assert.equal((await call('/api/admin/data')).status,401);
