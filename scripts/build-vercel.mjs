@@ -13,7 +13,7 @@ assert.match(page,/<div class="affiliate__result" id="affiliate-result" hidden>/
 assert.match(page,/id="affiliate-generate" class="primary-btn" hidden/);
 assert.match(page,/id="pix-chave"><\/code>/);
 assert.match(page,/id="pix-email"><\/strong>/);
-assert.doesNotMatch(page,/0002012648|pix-creators-97\.png|nutratechdigital@gmail\.com/i);
+assert.doesNotMatch(page,/0002012648|pix-creators-(?:97|297)\.png|nutratechdigital@gmail\.com/i);
 assert.match(page,/Cadastrar e liberar pagamento/);
 assert.ok(page.includes('<input type="hidden" name="indicacao" value="">'));
 assert.ok(!page.includes('Quem indicou você ou código de indicação'));
@@ -23,7 +23,7 @@ await rm(out,{recursive:true,force:true});await mkdir(resolve(out,'assets'),{rec
 await writeFile(resolve(out,'index.html'),page);
 for(const asset of paths)await copyFile(resolve(src,'assets',asset),resolve(out,'assets',asset));
 const config=JSON.parse(await readFile(resolve(root,'vercel.json'),'utf8'));
-for(const p of ['/','/index.html','/api/registrations','/api/checkout','/api/affiliate/code','/api/affiliate/recover',...slugs.map(s=>'/'+s)]){
+for(const p of ['/','/index.html','/api/registrations','/api/checkout','/api/tickets','/api/affiliate/code','/api/affiliate/recover',...slugs.map(s=>'/'+s)]){
  assert.ok(config.rewrites.some(r=>r.source===p&&r.destination.endsWith(p)), 'Missing route: '+p);
 }
 assert.ok(!config.rewrites.some(r=>r.source.startsWith('/api/admin')));

@@ -5,7 +5,7 @@ web=root/'web'
 assets={}
 mimes={'.webp':'image/webp','.png':'image/png'}
 for p in sorted((web/'assets').iterdir()):
-    if p.is_file() and p.name!='pix-creators-97.png':
+    if p.is_file() and not p.name.startswith('pix-'):
         assets['/assets/'+p.name]=[mimes[p.suffix],base64.b64encode(p.read_bytes()).decode()]
 specials=json.loads((root/'worker/special-affiliates.json').read_text())
 page=(web/'index.html').read_text().replace('/*special-referrals*/[]',json.dumps([x['slug'] for x in specials]))

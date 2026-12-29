@@ -29,6 +29,10 @@
       "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/api/checkout"
     },
     {
+      "source": "/api/tickets",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/api/tickets"
+    },
+    {
       "source": "/api/affiliate/code",
       "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/api/affiliate/code"
     },

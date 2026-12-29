@@ -22,3 +22,7 @@ O código no GitHub não contém segredos de runtime nem dados do banco. O backe
 ## Afiliados VIP
 
 No painel Afiliados, a lista de cadastrados fica em ordem alfabética. O botão Cadastrar Afiliado VIP salva nome e slug exclusivo no banco. Novos links públicos são encaminhados ao Worker por uma rota dinâmica, sem novos deploys por afiliado. O formulário do participante não exibe o campo de indicação: a atribuição vem do link de entrada, conservada até o cadastro.
+
+## Ingresso Área VIP
+
+A modalidade VIP é individual, custa R$ 297,00 e tem 10 vagas no total (pendentes ou confirmadas). O cadastro reserva a vaga; cancelamentos liberam vagas após a equipe conciliar o pagamento. O Pix é separado por modalidade e só é entregue após o cadastro. O preço e a modalidade da inscrição são preservados nas tentativas repetidas. A comissão de R$ 48,50 permanece exclusiva do ingresso duplo do primeiro lote. No runtime portátil, configure PAYMENT_VIP_PAYLOAD e PAYMENT_VIP_QR_BASE64 como segredos para usar o Pix VIP.

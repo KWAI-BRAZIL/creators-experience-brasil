@@ -9,10 +9,11 @@ sqlite.exec(readFileSync(new URL('../drizzle/0001_affiliate_clicks.sql',import.m
 sqlite.exec(readFileSync(new URL('../drizzle/0002_affiliate_identity_admin_auth.sql',import.meta.url),'utf8'));
 sqlite.exec(readFileSync(new URL('../drizzle/0003_special_affiliate_clicks.sql',import.meta.url),'utf8'));
 sqlite.exec(readFileSync(new URL('../drizzle/0004_vip_affiliates.sql',import.meta.url),'utf8'));
+sqlite.exec(readFileSync(new URL('../drizzle/0005_ticket_types.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){const s=sqlite.prepare(sql);return{bind(...a){return{async run(){const r=s.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return s.get(...a)||null},async all(){return{results:s.all(...a)}}}},async all(){return{results:s.all()}},async first(){return s.get()||null}}}};
 const origin='https://creatorsbrasilexperience.frillychick32.chatgpt.site';
 const owner={ 'oai-authenticated-user-id':'test-owner', 'oai-authenticated-user-email':'owner@example.invalid'};
-const password='test-password-not-real';const salt=Buffer.from('1234567890abcdef1234567890abcdef','hex');const fakePix='TEST_ONLY_NOT_A_PAYMENT';const fakeQr='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=';const env={DB,PAYMENT_EMAIL:'payment@example.invalid',PAYMENT_PAYLOAD:fakePix,PAYMENT_QR_BASE64:fakeQr,ADMIN_EMAIL:'owner@example.invalid',ADMIN_LOGIN_EMAIL:'login@example.invalid',ADMIN_PASSWORD_VERIFIER:salt.toString('hex')+':'+pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')};
+const password='test-password-not-real';const salt=Buffer.from('1234567890abcdef1234567890abcdef','hex');const fakePix='TEST_ONLY_NOT_A_PAYMENT';const fakeQr='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=';const env={DB,PAYMENT_EMAIL:'payment@example.invalid',PAYMENT_PAYLOAD:fakePix,PAYMENT_QR_BASE64:fakeQr,PAYMENT_VIP_PAYLOAD:"TEST_VIP_NOT_A_PAYMENT",PAYMENT_VIP_QR_BASE64:fakeQr,ADMIN_EMAIL:'owner@example.invalid',ADMIN_LOGIN_EMAIL:'login@example.invalid',ADMIN_PASSWORD_VERIFIER:salt.toString('hex')+':'+pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')};
 async function call(path,body,headers=owner){const h={...headers};if(body){h.origin=origin;h['content-type']='application/json'}const r=await worker.fetch(new Request(origin+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined}),env);return{status:r.status,cookie:r.headers.get('set-cookie'),data:r.headers.get('content-type')?.includes('json')?await r.json():await r.text()}}
 assert.equal((await call('/creatorsbradmin',null,{})).status,401);
 const oldAdmin=await worker.fetch(new Request(origin+'/admin?utm_source=test'),env);
@@ -192,6 +193,28 @@ vipReg=(await call('/api/admin/data')).data.registrations.find(r=>r.id===vipSale
 assert.equal(vipReg.commission_cents,4850);
 assert.equal((await action(vipSale.data.id,'mark_commission_paid')).status,200);
 assert.equal((await action(vipSale.data.id,'mark_commission_paid')).status,409);
+// VIP tickets reserve one slot at registration and use their own fixed payment.
+assert.equal((await call('/api/tickets',null,{})).data.vip.remaining,10);
+const vipTicket={name:'Ingresso VIP (teste)',phone:'62999900100',ticketType:'vip',clientToken:crypto.randomUUID(),referral:vipBody.slug};
+const vipOrder=await call('/api/registrations',vipTicket,{});assert.equal(vipOrder.status,201);
+const vipCheckout=await call('/api/checkout',{clientToken:vipTicket.clientToken},{});assert.equal(vipCheckout.data.registration.ticketType,'vip');assert.equal(vipCheckout.data.payment.amount,297);
+assert.notEqual(vipCheckout.data.payment.payload,checkout.data.payment.payload);
+assert.equal((await call('/assets/pix-creators-297.png',null,{})).status,404);
+assert.equal((await call('/api/registrations',{...vipTicket,ticketType:'primeiro-lote'},{})).status,200);
+assert.equal((await call('/api/checkout',{clientToken:vipTicket.clientToken},{})).data.payment.amount,297);
+assert.equal((await action(vipOrder.data.id,'confirm')).status,200);
+assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===vipOrder.data.id).commission_cents,0);
+assert.equal((await action(vipOrder.data.id,'mark_commission_paid')).status,409);
+const tasks=Array.from({length:10},(_,i)=>call('/api/registrations',{name:'VIP participante '+i,phone:'629999002'+String(i).padStart(2,'0'),ticketType:'vip',clientToken:crypto.randomUUID()},{}));
+const vipResults=await Promise.all(tasks);assert.equal(vipResults.filter(r=>r.status===201).length,9);assert.equal(vipResults.filter(r=>r.status===409).length,1);
+assert.equal((await call('/api/tickets',null,{})).data.vip.remaining,0);
+const full=await call('/api/admin/registrations',{name:'VIP manual',phone:'62999900300',ticketType:'vip'});assert.equal(full.status,409);
+assert.equal((await action(vipOrder.data.id,'cancel')).status,200);
+assert.equal((await call('/api/tickets',null,{})).data.vip.remaining,1);
+assert.equal((await call('/api/admin/registrations',{name:'VIP manual',phone:'62999900300',ticketType:'vip'})).status,201);
+assert.equal((await action(vipOrder.data.id,'pending')).status,409);
+assert.equal((await action(vipOrder.data.id,'confirm')).status,409);
+assert.equal((await call('/api/registrations',{name:'Invalid ticket',phone:'62999900301',ticketType:'other',clientToken:crypto.randomUUID()},{})).status,400);
 const csrf=await worker.fetch(new Request(origin+'/api/admin/action',{method:'POST',headers:{...owner,origin:'https://wrong.example.invalid','content-type':'application/json'},body:JSON.stringify({id:manual.data.id,action:'confirm'})}),env);assert.equal(csrf.status,400);
 assert.equal((await call('/api/admin/logout',{})).status,200);
 assert.equal((await call('/api/admin/data')).status,401);

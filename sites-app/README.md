@@ -44,3 +44,7 @@ A página Vercel é compilada na raiz do repositório e exclui fontes administra
 ## Afiliados VIP
 
 A migração `0004_vip_affiliates.sql` adiciona os VIPs criados no painel, sem substituir os seis links especiais já existentes. Slugs exclusivos, validação e comissões no servidor. Os links preservam os cliques e a atribuição automática, sem exibir o campo de indicação no formulário.
+
+## Ingresso Área VIP
+
+A modalidade VIP é individual, custa R$ 297,00 e tem 10 vagas no total (pendentes ou confirmadas). O cadastro reserva a vaga; cancelamentos liberam vagas após a equipe conciliar o pagamento. O Pix é separado por modalidade e só é entregue após o cadastro. O preço e a modalidade da inscrição são preservados nas tentativas repetidas. A comissão de R$ 48,50 permanece exclusiva do ingresso duplo do primeiro lote. No runtime portátil, configure PAYMENT_VIP_PAYLOAD e PAYMENT_VIP_QR_BASE64 como segredos para usar o Pix VIP.

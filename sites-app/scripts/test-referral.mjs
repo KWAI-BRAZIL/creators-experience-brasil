@@ -40,3 +40,5 @@ assert.doesNotMatch(html,/payment@example\.invalid|TEST_ONLY_NOT_A_PAYMENT|pix-c
 assert.match(html,/new URL\('\/'\+encodeURIComponent\(affiliateCode\),'https:\/\/creatorsexperiencebrasil\.site'\)/);
 assert.equal(new URL('/'+good,'https://creatorsexperiencebrasil.site').href,'https://creatorsexperiencebrasil.site/'+good);
 console.log('Home, direct referral and legacy query return identical page; five public assets verified; QR and Pix payload are not public.');
+
+assert.equal((await worker.fetch(new Request(origin+'/assets/pix-creators-297.png'))).status,404);

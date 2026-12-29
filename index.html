@@ -57,6 +57,13 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
 .brand-footer__tile{width:min(142px,calc((100% - 24px)/3));height:60px;flex:0 0 auto;position:relative;overflow:hidden}
 .brand-footer__tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 @media(max-width:540px){.brand-footer{margin-bottom:48px;padding:0 16px}.brand-footer__logos{gap:9px;padding-top:16px}.brand-footer__tile{width:min(116px,calc((100% - 18px)/3));height:48px}}
+
+.vip-offer{position:relative;overflow:hidden;margin-top:18px;padding:22px 20px 20px;background:radial-gradient(ellipse at 100% 0%,#7928ff30,transparent 55%),linear-gradient(145deg,#210d40,#121219 75%);border:1px solid #d4af37ac;border-radius:9px;box-shadow:0 7px 28px #08080c70}
+.vip-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.vip-label{font-size:.76rem;font-weight:800;letter-spacing:.09em;color:#e6c66a;text-transform:uppercase}.vip-stock{font-size:.76rem;color:#f8f8fc;background:#d4af371c;border:1px solid #d4af3755;border-radius:4px;padding:4px 8px;white-space:nowrap}
+.vip-offer h2{margin:0;font-size:1.42rem;letter-spacing:-.035em;line-height:1.15;color:var(--premium)}.vip-offer .offer-price{color:#e8ca71;font-size:2.1rem;line-height:1.05;text-align:right}.vip-offer .offer-price small{display:block;font-size:.72rem;letter-spacing:0;color:var(--muted);font-weight:500;margin-top:6px}
+.vip-benefits{list-style:none;padding:15px 0 0;margin:15px 0 17px;border-top:1px solid #d4af3740;display:grid;gap:9px}.vip-benefits li{display:flex;align-items:flex-start;gap:9px;font-size:.89rem;line-height:1.4;color:var(--premium)}.vip-benefits li:before{content:'✓';color:#e8ca71;font-weight:750;flex-shrink:0}.vip-benefits strong{color:#f0d687}.vip-offer .primary-btn{background:linear-gradient(105deg,#e8ca71,#d4af37);color:#08080c;box-shadow:0 2px 8px #08080c50}.vip-offer .primary-btn:disabled{opacity:.5;cursor:not-allowed}.vip-footnote{margin:10px 0 0;color:var(--muted);font-size:.78rem;line-height:1.45;text-align:center}
+@media(max-width:720px){.vip-offer{padding:18px 17px}.vip-offer h2{font-size:1.3rem}.vip-offer .offer-price{font-size:1.95rem}.vip-benefits li{font-size:.9rem}}
+
 </style></head><body><header class="topbar"><div class="topbar__inner">
 <a class="brand" href="#topo" aria-label="Creators Brasil Experience"><img src="/assets/creators-brasil-experience.webp" alt="Creators Brasil Experience" width="1672" height="941"></a>
 <nav class="nav" aria-label="Navegação"><a href="#local">Local do evento</a><a href="#sobre-evento">Sobre o evento</a><a href="#inscricao">Inscrição</a></nav>
@@ -74,6 +81,19 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
 <div class="offer-row"><div><p class="offer-label">1º lote</p><p class="offer-title">Ingresso duplo<br>2 pessoas</p></div><strong class="offer-price">R$ 97,00</strong></div>
 <p class="offer-note">Valor total para duas pessoas. Inscrição confirmada mediante pagamento.</p>
 <button type="button" data-ticket="primeiro-lote" id="hero-cta">Garanta seu ingresso duplo</button>
+</aside>
+<aside class="vip-offer" id="oferta-vip" aria-label="Ingresso Área VIP">
+<div class="vip-top"><span class="vip-label">Experiência exclusiva</span><span class="vip-stock" id="vip-stock" role="status">Somente 10 pessoas</span></div>
+<div class="offer-row"><h2>Ingresso<br>Área VIP</h2><strong class="offer-price">R$ 297,00<small>Por pessoa</small></strong></div>
+<ul class="vip-benefits">
+<li>Acesso ao camarim</li>
+<li>Mesa de frios premium</li>
+<li>Bebidas free</li>
+<li>Networking com palestrantes</li>
+<li><strong>20% de desconto na mentoria VIP</strong></li>
+</ul>
+<button type="button" class="primary-btn" data-ticket="vip" id="vip-cta">Garanta seu ingresso VIP</button>
+<p class="vip-footnote">Ingresso individual · Apenas 10 vagas · Confirmação após pagamento.</p>
 </aside>
 <div class="countdown" aria-label="Contagem regressiva para 30 de janeiro de 2027">
         <span class="label">Faltam para o evento</span>
@@ -151,7 +171,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
           </details>
           <details>
             <summary>Quanto custa o ingresso?</summary>
-            <p>O ingresso duplo do 1º lote custa R$ 97,00 no total e dá acesso a duas pessoas. A inscrição é confirmada mediante pagamento.</p>
+            <p>O ingresso duplo do 1º lote custa R$ 97,00 no total para duas pessoas. O ingresso Área VIP custa R$ 297,00 por pessoa, inclui benefícios exclusivos e é limitado a 10 vagas. A inscrição é confirmada mediante pagamento.</p>
           </details>
         </div>
 </div>
@@ -171,7 +191,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
         <input type="hidden" name="indicacao" value="">
         <label>
           <span>Modalidade de ingresso</span>
-          <select name="modalidade" id="select-modalidade-form" required="" autocomplete="off"><option value="primeiro-lote">Duplo (2 pessoas) — R$ 97,00</option></select>
+          <select name="modalidade" id="select-modalidade-form" required="" autocomplete="off"><option value="primeiro-lote">Duplo (2 pessoas) — R$ 97,00</option><option value="vip">Área VIP (1 pessoa) — R$ 297,00</option></select>
         </label>
       <p class="form-note">A chave Pix, o QR Code e seu link de afiliado serão liberados após o cadastro.</p>
       <button type="submit" id="btn-cadastrar" class="primary-btn">Cadastrar e liberar pagamento</button>
@@ -212,7 +232,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
   <span class="step">Programa de afiliados · 1º lote</span>
   <h2 id="affiliate-title">Convide pessoas e ganhe comissão</h2>
   <div class="affiliate__reward"><strong>50%</strong><span>R$ 48,50 por venda confirmada</span></div>
-  <p>Compartilhe seu código ou link com seus convidados. A cada ingresso duplo de R$ 97,00 indicado e pago no primeiro lote, você recebe R$ 48,50 de comissão.</p>
+  <p>Compartilhe seu código ou link com seus convidados. A cada ingresso duplo de R$ 97,00 indicado e pago no primeiro lote, você recebe R$ 48,50 de comissão. A comissão é válida apenas para o ingresso duplo do 1º lote.</p>
   <div class="affiliate__result" id="affiliate-result" hidden>
     <label for="affiliate-code">Seu código de indicação</label>
     <output id="affiliate-code"></output>
@@ -261,7 +281,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
     </div>
   </div><script>
 (() => {
-const data={"primeiro-lote":{label:"Duplo (2 pessoas) — 1º lote",price:97.00}};
+const data={"primeiro-lote":{label:"Duplo (2 pessoas) — 1º lote",short:"1º lote · 2 pessoas",price:97.00},vip:{label:"Área VIP (1 pessoa)",short:"Área VIP · 1 pessoa",price:297.00}};
 const q=(s)=>document.querySelector(s);const select=q('#select-modalidade-form');const form=q('#form-inscricao');const money=(n)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const affiliatePattern=/^CBE-[A-F0-9]{12}$/;
 const specialReferralSlugs=new Set(["nara-batista","danniel-paniago","danilo-nakaw","keven-borges","pedro-borges-mmn-news","marya-clara-metodo-myc"]);
@@ -318,7 +338,7 @@ function applyCheckout(result){
  form.elements.whatsapp.value=registration.phone;
  form.elements.indicacao.value=registration.referral||'';
  for(const name of ['nome','whatsapp','indicacao'])form.elements[name].readOnly=true;
- select.disabled=true;registerButton.hidden=true;registrationStatus.hidden=false;q('#btn-nova-inscricao').hidden=false;
+ setTicket(registration.ticketType||"primeiro-lote");select.disabled=true;registerButton.hidden=true;registrationStatus.hidden=false;q('#btn-nova-inscricao').hidden=false;
  pixSection.hidden=true;q('#pix-email').textContent='';q('#pix-chave').textContent='';q('#pix-qr').removeAttribute('src');
  if(registration.status==='pending'&&result.payment){
   q('#pix-email').textContent=result.payment.email;
@@ -345,7 +365,7 @@ q('#btn-nova-inscricao').addEventListener('click',()=>{
  pixSection.hidden=true;q('#pix-email').textContent='';q('#pix-chave').textContent='';q('#pix-qr').removeAttribute('src');q('#pix-copiado').textContent='';
  affiliateResult.hidden=true;affiliateBtn.hidden=true;affiliateLink.value='';q('#affiliate-code').textContent='';q('#affiliate-register').hidden=false;affiliateStatus.textContent='';
  referral=incoming||'';if(referral){form.elements.indicacao.value=referral;try{localStorage.setItem(referralKey,JSON.stringify({code:referral,expires:Date.now()+30*86400000}));}catch{}}
- summary();form.elements.nome.focus();
+ setTicket(select.value);refreshVIP();form.elements.nome.focus();
 });
 async function loadCheckout(){
  const j=await affiliateAPI('/api/checkout',{clientToken:registrationToken});applyCheckout(j);return j;
@@ -366,16 +386,16 @@ if(recoveryToken){
   catch(e){affiliateStatus.textContent=e.message;b.disabled=false;}
  });
 }
-function summary(){const t=data[select.value]||data['primeiro-lote'];q('#pix-valor').textContent=money(t.price);const fields=[['Nome:',form.elements.nome.value.trim()||'—'],['WhatsApp:',form.elements.whatsapp.value.trim()||'—'],['Ingresso:',`${t.label} · ${money(t.price)}`]];if(form.elements.indicacao.value.trim())fields.push(['Indicação:',form.elements.indicacao.value.trim()]);if(affiliateCode)fields.push(['Meu código de indicação:',affiliateCode]);const box=q('#resumo-inscricao');box.replaceChildren();fields.forEach(([label,value])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=label;d.append(b,document.createTextNode(' '+value));box.append(d);});}
-function setTicket(value){if(!data[value])return;select.value=value;document.querySelectorAll('[data-ticket]').forEach(b=>{const match=b.dataset.ticket===value;b.classList.toggle('is-on',match);if(b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',String(match));});summary();}
+function summary(){const t=data[select.value]||data['primeiro-lote'];q('#pix-valor').textContent=money(t.price);q('.checkout-total span').textContent=t.label;q('.checkout-total strong').textContent=money(t.price);q('.mobile-cta span').textContent=t.short;q('.mobile-cta strong').textContent=money(t.price);q('#pix-legenda').textContent='Escaneie o QR Code no aplicativo do seu banco ou copie o código Pix para pagar '+money(t.price)+' pelo ingresso '+t.label+'. Confira o recebedor e o valor antes de confirmar.';q('#pix-qr').alt='QR Code Pix de '+money(t.price)+' — '+t.label;const fields=[['Nome:',form.elements.nome.value.trim()||'—'],['WhatsApp:',form.elements.whatsapp.value.trim()||'—'],['Ingresso:',`${t.label} · ${money(t.price)}`]];if(form.elements.indicacao.value.trim())fields.push(['Indicação:',form.elements.indicacao.value.trim()]);if(affiliateCode)fields.push(['Meu código de indicação:',affiliateCode]);const box=q('#resumo-inscricao');box.replaceChildren();fields.forEach(([label,value])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=label;d.append(b,document.createTextNode(' '+value));box.append(d);});}
+function setTicket(value){if(!Object.hasOwn(data,value))return;if(registration&&value!==(registration.ticketType||'primeiro-lote')){registrationStatus.hidden=false;registrationStatus.textContent='Seu cadastro já está vinculado à modalidade '+data[registration.ticketType||'primeiro-lote'].label+'. Para cadastrar outra pessoa, use o botão abaixo.';return;}select.value=value;document.querySelectorAll('[data-ticket]').forEach(b=>{const match=b.dataset.ticket===value;b.classList.toggle('is-on',match);if(b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',String(match));});summary();}
 select.addEventListener('change',()=>setTicket(select.value));document.querySelectorAll('[data-ticket]').forEach(b=>b.addEventListener('click',()=>{setTicket(b.dataset.ticket);q('#inscricao').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}));form.addEventListener('input',summary);form.addEventListener('submit',async e=>{
  e.preventDefault();if(registration||registerButton.disabled)return;
  const phone=form.elements.whatsapp.value.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
  if(phone.length<10||phone.length>11){form.elements.whatsapp.setCustomValidity('Informe um WhatsApp válido com DDD.');form.reportValidity();form.elements.whatsapp.setCustomValidity('');return;}
  registerButton.disabled=true;registerButton.textContent='Registrando...';registrationStatus.hidden=false;registrationStatus.textContent='Salvando seu cadastro...';
  try{
-   await affiliateAPI('/api/registrations',{name:form.elements.nome.value.trim(),phone:form.elements.whatsapp.value.trim(),referral:form.elements.indicacao.value.trim(),clientToken:registrationToken});
-   await loadCheckout();
+   await affiliateAPI('/api/registrations',{name:form.elements.nome.value.trim(),phone:form.elements.whatsapp.value.trim(),referral:form.elements.indicacao.value.trim(),clientToken:registrationToken,ticketType:select.value});
+   await loadCheckout();refreshVIP();
    if(!pixSection.hidden)pixSection.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
  }catch(e){registrationStatus.textContent=e.message||'Não foi possível concluir o cadastro. Tente novamente.';pixSection.hidden=true;}
  finally{registerButton.disabled=false;registerButton.textContent='Cadastrar e liberar pagamento';}
@@ -396,10 +416,11 @@ document.querySelectorAll('[data-wpp]').forEach(b=>b.addEventListener('click',()
  openWpp(msg);
 }));
 const modal=q('#modal-grupo-whatsapp');function toggleModal(open){modal.classList.toggle('is-open',open);modal.classList.toggle('is-closed',!open);modal.setAttribute('aria-hidden',String(!open));document.body.classList.toggle('modal-open',open);if(open)q('#btn-fechar-grupo').focus();else q('#open-group').focus();}q('#open-group').addEventListener('click',()=>toggleModal(true));q('#btn-fechar-grupo').addEventListener('click',e=>{e.preventDefault();toggleModal(false);});modal.addEventListener('click',e=>{if(e.target===modal)toggleModal(false);});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))toggleModal(false);});
-setTicket(select.value);
+async function refreshVIP(){try{const r=await fetch('/api/tickets',{cache:'no-store'});if(!r.ok)return;const j=await r.json();const remaining=j.vip?.remaining;if(!Number.isInteger(remaining))return;q('#vip-stock').textContent=remaining===0?'Vagas reservadas':remaining===10?'Somente 10 pessoas':remaining+' '+(remaining===1?'vaga disponível':'vagas disponíveis');const ownsVIP=registration?.ticketType==='vip'&&registration.status!=='cancelled';q('#vip-cta').disabled=remaining===0&&!ownsVIP;q('#vip-cta').textContent=remaining===0&&!ownsVIP?'Vagas VIP reservadas':'Garanta seu ingresso VIP';const option=select.querySelector('option[value="vip"]');option.disabled=remaining===0&&!ownsVIP;if(option.disabled&&!registration&&select.value==='vip')setTicket('primeiro-lote');}catch{}}
+setTicket(select.value);refreshVIP();
 // The browser token is only an identifier; the server decides if the checkout is unlocked.
 registerButton.disabled=true;
-loadCheckout().catch(e=>{if(e.status!==404&&!registration){registrationStatus.hidden=false;registrationStatus.textContent='Não foi possível verificar um cadastro anterior. Você pode tentar cadastrar novamente.';}}).finally(()=>{registerButton.disabled=false;});
+loadCheckout().catch(e=>{if(e.status!==404&&!registration){registrationStatus.hidden=false;registrationStatus.textContent='Não foi possível verificar um cadastro anterior. Você pode tentar cadastrar novamente.';}}).finally(()=>{registerButton.disabled=false;refreshVIP();});
 const eventDate = new Date('2027-01-30T00:00:00-03:00').getTime();
 function updateCountdown(){
  const remaining=Math.max(0,Math.floor((eventDate-Date.now())/1000));
@@ -407,7 +428,7 @@ function updateCountdown(){
  for(const [unit,value] of Object.entries(parts)){const el=q(`[data-unit="${unit}"]`);if(el)el.textContent=String(value).padStart(2,'0');}
 }
 updateCountdown();setInterval(updateCountdown,1000);
-const dock=q('#mobile-cta'),offer=q('#oferta'),checkout=q('#inscricao');
+const dock=q('#mobile-cta'),offer=q('#oferta-vip'),checkout=q('#inscricao');
 function updateDock(){const visible=offer.getBoundingClientRect().bottom<74 && checkout.getBoundingClientRect().top>window.innerHeight-110;dock.classList.toggle('is-visible',visible);dock.inert=!visible;dock.setAttribute('aria-hidden',String(!visible));}
 window.addEventListener('scroll',updateDock,{passive:true});window.addEventListener('resize',updateDock);updateDock();
 

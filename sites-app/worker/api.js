@@ -1,3 +1,8 @@
+const VIP_LIMIT=10;
+const VIP_COMMISSION_CENTS=0;
+const ticketCatalog={'primeiro-lote':{amount:97,attendees:2},vip:{amount:297,attendees:1}};
+const vipOccupied=async db=>Number((await db.prepare("SELECT COUNT(*) AS total FROM registrations WHERE ticket_type='vip' AND status<>'cancelled'").first())?.total||0);
+const vipRoomSQL="(SELECT COUNT(*) FROM registrations WHERE ticket_type='vip' AND status<>'cancelled')<"+VIP_LIMIT;
 const CODE=/^CBE-[A-F0-9]{12}$/;
 const uuid=/^[0-9a-f-]{36}$/i;
 const iso=()=>new Date().toISOString();
@@ -116,7 +121,7 @@ async function ensureAffiliateCode(db,hash){
 async function browserRegistration(db,body) {
   const token=textValue(body.clientToken,80);
   if(!uuid.test(token))return null;
-  return db.prepare('SELECT id,name,phone,affiliate_code,referral_note,status FROM registrations WHERE client_hash=? ORDER BY created_at LIMIT 1').bind(await digest(token)).first();
+  return db.prepare('SELECT id,name,phone,affiliate_code,referral_note,status,ticket_type FROM registrations WHERE client_hash=? ORDER BY created_at LIMIT 1').bind(await digest(token)).first();
 }
 async function reserveAffiliate(db,body) {
   const row=await browserRegistration(db,body);
@@ -126,16 +131,19 @@ async function reserveAffiliate(db,body) {
 async function checkoutForBrowser(db,body,env) {
   const row=await browserRegistration(db,body);
   if(!row)return error('Cadastro ainda não realizado neste navegador.',404);
-  const registration={id:row.id,name:row.name,phone:row.phone,referral:row.referral_note||'',status:row.status,affiliateCode:row.status==='cancelled'?null:row.affiliate_code};
+  const registration={id:row.id,name:row.name,phone:row.phone,referral:row.referral_note||'',status:row.status,ticketType:row.ticket_type,affiliateCode:row.status==='cancelled'?null:row.affiliate_code};
   let payment=null;
   if(row.status==='pending'){
-    const email=env.PAYMENT_EMAIL?.trim(),payload=env.PAYMENT_PAYLOAD?.trim(),qr=env.PAYMENT_QR_BASE64?.trim();
+    const vip=row.ticket_type==='vip';
+    const email=env.PAYMENT_EMAIL?.trim(),payload=(vip?env.PAYMENT_VIP_PAYLOAD:env.PAYMENT_PAYLOAD)?.trim(),qr=(vip?env.PAYMENT_VIP_QR_BASE64:env.PAYMENT_QR_BASE64)?.trim();
     if(!email||!payload||!qr||! /^[A-Za-z0-9+/=]+$/.test(qr))return error('Pagamento ainda não configurado. Consulte a equipe.',503);
-    payment={amount:97,email,payload,qr:'data:image/png;base64,'+qr};
+    payment={amount:ticketCatalog[row.ticket_type].amount,email,payload,qr:'data:image/png;base64,'+qr};
   }
   return json({registration,payment});
 }
 async function createRegistration(db,body,admin=false) {
+  const ticketType=body.ticketType===undefined?'primeiro-lote':body.ticketType;
+  if(typeof ticketType!=='string'||!Object.hasOwn(ticketCatalog,ticketType))return error('Modalidade de ingresso inválida.');
   const name=textValue(body.name,120),phone=normalizePhone(body.phone);
   const note=textValue(body.referral,100),ref=await normalizeReferral(db,note);
   const token=textValue(body.clientToken,80);
@@ -148,7 +156,7 @@ async function createRegistration(db,body,admin=false) {
   if(ref===code)return error('O código de indicação não pode ser o seu próprio código.');
   const id=crypto.randomUUID();
   // The same browser session and phone cannot open multiple registrations. New registrations use a fresh random browser token.
-  const written=await db.prepare("INSERT OR IGNORE INTO registrations (id,name,phone,affiliate_code,referral_code,referral_note,client_hash,status,created_at) SELECT ?,?,?,?,?,?,?,'pending',? WHERE ? IS NULL OR NOT EXISTS (SELECT 1 FROM registrations WHERE client_hash=?)").bind(id,name,phone,code,ref,note||null,hash,iso(),hash,hash).run();
+  const written=await db.prepare(`INSERT OR IGNORE INTO registrations (id,name,phone,affiliate_code,referral_code,referral_note,client_hash,status,created_at,ticket_type) SELECT ?,?,?,?,?,?,?,'pending',?,? WHERE (? IS NULL OR NOT EXISTS (SELECT 1 FROM registrations WHERE client_hash=?)) AND (?<>'vip' OR ${vipRoomSQL})`).bind(id,name,phone,code,ref,note||null,hash,iso(),ticketType,hash,hash,ticketType).run();
   if(written.meta.changes>0)return json({ok:true,id,affiliateCode:code},201);
   const existing=await db.prepare('SELECT id,affiliate_code,client_hash,status FROM registrations WHERE phone=?').bind(phone).first();
   if(!admin&&existing&&existing.client_hash===hash){
@@ -158,6 +166,7 @@ async function createRegistration(db,body,admin=false) {
     }
     return json({ok:true,id:existing.id,affiliateCode:existing.affiliate_code});
   }
+  if(ticketType==='vip'&&await vipOccupied(db)>=VIP_LIMIT)return error('As 10 vagas VIP estão reservadas. Consulte a equipe sobre disponibilidade.',409);
   return error('Já existe uma inscrição com este WhatsApp, código ou navegador. Consulte a equipe para recuperar o acesso.',409);
 }
 async function createRecovery(db,body){
@@ -175,8 +184,8 @@ async function recoverAffiliate(db,body){
   if(!r)return error('Link inválido, expirado, já utilizado ou navegador associado a outro cadastro. Consulte a equipe.',409);
   return json({affiliateCode:r.affiliate_code});
 }
-const adminListSQL=`SELECT r.id,r.name,r.phone,r.affiliate_code,r.referral_code,r.referral_note,r.status,r.created_at,r.confirmed_at,r.commission_paid_at,r.click_count+COALESCE(d.click_count,0) AS click_count,
-  COALESCE(v.name,a.name) AS referrer_name, CASE WHEN r.status='confirmed' AND ((a.status='confirmed' AND r.id<>a.id) OR r.referral_code IN (${specialPlaceholders}) OR v.slug IS NOT NULL) THEN 4850 ELSE 0 END AS commission_cents
+const adminListSQL=`SELECT r.id,r.name,r.phone,r.affiliate_code,r.referral_code,r.referral_note,r.status,r.ticket_type,r.created_at,r.confirmed_at,r.commission_paid_at,r.click_count+COALESCE(d.click_count,0) AS click_count,
+  COALESCE(v.name,a.name) AS referrer_name, CASE WHEN r.status='confirmed' AND ((a.status='confirmed' AND r.id<>a.id) OR r.referral_code IN (${specialPlaceholders}) OR v.slug IS NOT NULL) THEN CASE WHEN r.ticket_type='vip' THEN ${VIP_COMMISSION_CENTS} ELSE 4850 END ELSE 0 END AS commission_cents
   FROM registrations r LEFT JOIN registrations a ON r.referral_code=a.affiliate_code LEFT JOIN affiliate_drafts d ON d.affiliate_code=r.affiliate_code LEFT JOIN vip_affiliates v ON v.slug=r.referral_code
   ORDER BY r.created_at DESC`;
 // Registered codes, existing drafts and named special links accumulate clicks; no visitor identity is stored.
@@ -205,17 +214,19 @@ async function countReferralVisit(request,env,url) {
 async function adminAction(db,body) {
   const id=textValue(body.id,60),action=textValue(body.action,40);
   if(!uuid.test(id))return error('Inscrição inválida.');
-  const r=await db.prepare("SELECT id,status,affiliate_code,commission_paid_at FROM registrations WHERE id=?").bind(id).first();
+  const r=await db.prepare("SELECT id,status,affiliate_code,commission_paid_at,ticket_type FROM registrations WHERE id=?").bind(id).first();
   if(!r)return error('Inscrição não encontrada.',404);
   if(action==='confirm'){
     if(r.status==='confirmed')return json({ok:true});
-    await db.prepare("UPDATE registrations SET status='confirmed',confirmed_at=? WHERE id=?").bind(iso(),id).run();
+    const changed=await db.prepare(`UPDATE registrations SET status='confirmed',confirmed_at=? WHERE id=? AND (ticket_type<>'vip' OR status<>'cancelled' OR ${vipRoomSQL})`).bind(iso(),id).run();
+    if(!changed.meta.changes)return error('Não há vagas VIP disponíveis para reativar esta inscrição.',409);
   }else if(action==='cancel'||action==='pending'){
     // A confirmed affiliate with paid referrals cannot be cancelled until those payments are reconciled.
-    const changed=await db.prepare("UPDATE registrations SET status=?,confirmed_at=NULL WHERE id=? AND NOT EXISTS (SELECT 1 FROM registrations x WHERE x.commission_paid_at IS NOT NULL AND (x.id=registrations.id OR x.referral_code=registrations.affiliate_code))").bind(action==='cancel'?'cancelled':'pending',id).run();
+    const changed=await db.prepare(`UPDATE registrations SET status=?,confirmed_at=NULL WHERE id=? AND (?='cancelled' OR ticket_type<>'vip' OR status<>'cancelled' OR ${vipRoomSQL}) AND NOT EXISTS (SELECT 1 FROM registrations x WHERE x.commission_paid_at IS NOT NULL AND (x.id=registrations.id OR x.referral_code=registrations.affiliate_code))`).bind(action==='cancel'?'cancelled':'pending',id,action==='cancel'?'cancelled':'pending').run();
+    if(!changed.meta.changes&&r.ticket_type==='vip'&&r.status==='cancelled'&&action==='pending'&&await vipOccupied(db)>=VIP_LIMIT)return error('Não há vagas VIP disponíveis para reativar esta inscrição.',409);
     if(!changed.meta.changes)return error('Há comissão marcada como repassada. Concilie o repasse antes de alterar a situação.',409);
   }else if(action==='mark_commission_paid'){
-    const result=await db.prepare(`UPDATE registrations SET commission_paid_at=? WHERE id=? AND status='confirmed' AND commission_paid_at IS NULL AND (EXISTS (SELECT 1 FROM registrations a WHERE a.affiliate_code=registrations.referral_code AND a.status='confirmed' AND a.id<>registrations.id) OR registrations.referral_code IN (${specialPlaceholders}) OR EXISTS (SELECT 1 FROM vip_affiliates v WHERE v.slug=registrations.referral_code))`).bind(iso(),id,...specialSlugs).run();
+    const result=await db.prepare(`UPDATE registrations SET commission_paid_at=? WHERE id=? AND status='confirmed' AND commission_paid_at IS NULL AND (ticket_type<>'vip' OR ${VIP_COMMISSION_CENTS}>0) AND (EXISTS (SELECT 1 FROM registrations a WHERE a.affiliate_code=registrations.referral_code AND a.status='confirmed' AND a.id<>registrations.id) OR registrations.referral_code IN (${specialPlaceholders}) OR EXISTS (SELECT 1 FROM vip_affiliates v WHERE v.slug=registrations.referral_code))`).bind(iso(),id,...specialSlugs).run();
     if(!result.meta.changes)return error('Comissão não elegível ou já registrada como repassada.',409);
   }else if(action==='unmark_commission_paid'){
     await db.prepare("UPDATE registrations SET commission_paid_at=NULL WHERE id=?").bind(id).run();
@@ -247,6 +258,7 @@ async function handleApi(request,env,path) {
       const drafts=await env.DB.prepare('SELECT d.affiliate_code,d.click_count,d.created_at FROM affiliate_drafts d WHERE NOT EXISTS (SELECT 1 FROM registrations r WHERE r.affiliate_code=d.affiliate_code) ORDER BY d.created_at DESC').all();
       return json({registrations,affiliateDrafts:drafts.results||[],specialAffiliates:specials});
     }
+    if(path==='/api/tickets'&&request.method==='GET')return json({vip:{limit:VIP_LIMIT,remaining:Math.max(0,VIP_LIMIT-await vipOccupied(env.DB))}});
     if(request.method!=='POST')return error('Método não permitido.',405);
     const body=await readBody(request);
     if(!body)return error('Solicitação inválida.',400);
