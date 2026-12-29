@@ -1,6 +1,6 @@
 # Creators Brasil Experience 2027 — aplicação atual
 
-Snapshot da versão publicada em ChatGPT Sites, commit de origem `8810061c9c4e021516c831c8d15ebb0028fae947`.
+Snapshot da versão publicada em ChatGPT Sites, commit de origem `5493ade0f1b3030f3465f73dd04c30c3401cfd0b`.
 
 ## Estrutura
 
@@ -40,3 +40,7 @@ O ingresso duplo do primeiro lote custa R$ 97,00; comissão de R$ 48,50 por vend
 A aplicação publicada usa https://creatorsbrasilexperience.frillychick32.chatgpt.site/ e o domínio público https://creatorsexperiencebrasil.site/. O projeto Vercel encaminha as rotas públicas de inscrição, checkout e indicação ao mesmo Worker/D1. Apenas o painel redireciona ao host original, para preservar o login da conta proprietária. Nenhum dado Pix é entregue antes de um cadastro válido; cada inscrição recebe um código aleatório emitido no servidor. A mesma inscrição mantém o código ao recarregar. Para outra pessoa no mesmo navegador, use "Cadastrar outra pessoa"; o código anterior continua válido.
 
 A página Vercel é compilada na raiz do repositório e exclui fontes administrativas, arquivos Pix e segredos da saída pública.
+
+## Afiliados VIP
+
+A migração `0004_vip_affiliates.sql` adiciona os VIPs criados no painel, sem substituir os seis links especiais já existentes. Slugs exclusivos, validação e comissões no servidor. Os links preservam os cliques e a atribuição automática, sem exibir o campo de indicação no formulário.

@@ -8,8 +8,34 @@ const specialBySlug=new Map(specialAffiliates.map(a=>[a.slug,a]));
 const specialSlugs=specialAffiliates.map(a=>a.slug);
 const specialPlaceholders=specialSlugs.map(()=>'?').join(',');
 const slugify=value=>textValue(value,100).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-const normalizeReferral=value=>{const code=normalizeCode(value);if(code)return code;const slug=slugify(value);return specialBySlug.has(slug)?slug:null;};
-const isSpecialPath=path=>/^\/[a-z0-9-]+\/?$/i.test(path)&&specialBySlug.has(path.replace(/^\/|\/$/g,'').toLowerCase());
+const validVIPSlug=slug=>typeof slug==='string'&&slug.length>=3&&slug.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+const reservedVIPSlugs=new Set(['admin','creatorsbradmin','api','assets','index','signin-with-chatgpt','signout-with-chatgpt','callback','robots','sitemap','favicon','checkout','inscricao','afiliados','login','logout','well-known','public','dist','static','vercel','vip']);
+const unavailableVIPSlug=slug=>reservedVIPSlugs.has(slug)||/^cbe(?:-|$)/.test(slug)||specialBySlug.has(slug);
+async function normalizeReferral(db,value){
+  const code=normalizeCode(value);if(code)return code;
+  const slug=slugify(value);
+  if(specialBySlug.has(slug))return slug;
+  if(!db||!validVIPSlug(slug)||unavailableVIPSlug(slug))return null;
+  const vip=await db.prepare('SELECT slug FROM vip_affiliates WHERE slug=?').bind(slug).first();
+  return vip?.slug||null;
+}
+async function isSpecialPath(db,path){
+  if(!/^\/[a-z0-9-]+\/?$/i.test(path))return false;
+  const slug=path.replace(/^\/|\/$/g,'').toLowerCase();
+  if(specialBySlug.has(slug))return true;
+  if(!db||!validVIPSlug(slug)||unavailableVIPSlug(slug))return false;
+  return !!await db.prepare('SELECT slug FROM vip_affiliates WHERE slug=?').bind(slug).first();
+}
+const sortNames=(a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.affiliate_code.localeCompare(b.affiliate_code);
+async function createVIPAffiliate(db,body){
+  const name=textValue(body.name,120),slug=textValue(body.slug,120).toLowerCase();
+  if(name.length<3)return error('Informe o nome do afiliado VIP.');
+  if(!validVIPSlug(slug))return error('O slug deve ter de 3 a 80 caracteres: letras minúsculas, números e hífens, sem espaços.');
+  if(unavailableVIPSlug(slug))return error('Este slug já existe ou está reservado. Escolha outro.',409);
+  const result=await db.prepare('INSERT OR IGNORE INTO vip_affiliates(slug,name,created_at) VALUES(?,?,?)').bind(slug,name,iso()).run();
+  if(!result.meta.changes)return error('Este slug já está em uso. Escolha outro.',409);
+  return json({ok:true,name,slug,affiliate_code:slug},201);
+}
 const normalizePhone=v=>{let p=textValue(v,35).replace(/\D/g,'');if((p.length===12||p.length===13)&&p.startsWith('55'))p=p.slice(2);return /^\d{10,11}$/.test(p)?p:null;};
 const json=(payload,status=200)=>new Response(JSON.stringify(payload),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const error=(message,status=400)=>json({error:message},status);
@@ -111,7 +137,7 @@ async function checkoutForBrowser(db,body,env) {
 }
 async function createRegistration(db,body,admin=false) {
   const name=textValue(body.name,120),phone=normalizePhone(body.phone);
-  const note=textValue(body.referral,100),ref=normalizeReferral(note);
+  const note=textValue(body.referral,100),ref=await normalizeReferral(db,note);
   const token=textValue(body.clientToken,80);
   if(name.length<3||!phone)return error('Informe nome completo e WhatsApp com DDD.');
   if(!admin&&!uuid.test(token))return error('Não foi possível identificar esta inscrição. Recarregue a página.');
@@ -150,8 +176,8 @@ async function recoverAffiliate(db,body){
   return json({affiliateCode:r.affiliate_code});
 }
 const adminListSQL=`SELECT r.id,r.name,r.phone,r.affiliate_code,r.referral_code,r.referral_note,r.status,r.created_at,r.confirmed_at,r.commission_paid_at,r.click_count+COALESCE(d.click_count,0) AS click_count,
-  a.name AS referrer_name, CASE WHEN r.status='confirmed' AND ((a.status='confirmed' AND r.id<>a.id) OR r.referral_code IN (${specialPlaceholders})) THEN 4850 ELSE 0 END AS commission_cents
-  FROM registrations r LEFT JOIN registrations a ON r.referral_code=a.affiliate_code LEFT JOIN affiliate_drafts d ON d.affiliate_code=r.affiliate_code
+  COALESCE(v.name,a.name) AS referrer_name, CASE WHEN r.status='confirmed' AND ((a.status='confirmed' AND r.id<>a.id) OR r.referral_code IN (${specialPlaceholders}) OR v.slug IS NOT NULL) THEN 4850 ELSE 0 END AS commission_cents
+  FROM registrations r LEFT JOIN registrations a ON r.referral_code=a.affiliate_code LEFT JOIN affiliate_drafts d ON d.affiliate_code=r.affiliate_code LEFT JOIN vip_affiliates v ON v.slug=r.referral_code
   ORDER BY r.created_at DESC`;
 // Registered codes, existing drafts and named special links accumulate clicks; no visitor identity is stored.
 async function countReferralVisit(request,env,url) {
@@ -160,11 +186,12 @@ async function countReferralVisit(request,env,url) {
   const ua=request.headers.get('user-agent')||'';
   const dest=request.headers.get('sec-fetch-dest');
   if(/prefetch|prerender|preview/i.test(purpose)||/bot|crawler|spider|slurp|facebookexternalhit|telegrambot|discordbot|linkedinbot|twitterbot/i.test(ua)||/^whatsapp(?:[\s/]|$)/i.test(ua)||(dest&&!['document','iframe'].includes(dest)))return;
-  const route=url.pathname.match(/^\/(CBE-[A-F0-9]{12})\/?$/i)?.[1]||(isSpecialPath(url.pathname)?url.pathname.replace(/^\/|\/$/g,''):'');
-  const code=normalizeReferral(route||url.searchParams.get('ref'));
-  if(!code)return;
+  const referralPath=url.pathname.startsWith('/vip/')?url.pathname.slice(4):url.pathname;
+  const route=referralPath.match(/^\/(CBE-[A-F0-9]{12})\/?$/i)?.[1]||(/^\/[a-z0-9-]+\/?$/i.test(referralPath)&&referralPath!=='/index.html'?referralPath.replace(/^\/|\/$/g,''):'');
   try {
-    if(specialBySlug.has(code)){
+    const code=await normalizeReferral(env.DB,route||url.searchParams.get('ref'));
+    if(!code)return;
+    if(!normalizeCode(code)){
       await env.DB.prepare('INSERT INTO special_affiliate_clicks(slug,click_count) VALUES(?,1) ON CONFLICT(slug) DO UPDATE SET click_count=click_count+1').bind(code).run();
       return;
     }
@@ -188,12 +215,12 @@ async function adminAction(db,body) {
     const changed=await db.prepare("UPDATE registrations SET status=?,confirmed_at=NULL WHERE id=? AND NOT EXISTS (SELECT 1 FROM registrations x WHERE x.commission_paid_at IS NOT NULL AND (x.id=registrations.id OR x.referral_code=registrations.affiliate_code))").bind(action==='cancel'?'cancelled':'pending',id).run();
     if(!changed.meta.changes)return error('Há comissão marcada como repassada. Concilie o repasse antes de alterar a situação.',409);
   }else if(action==='mark_commission_paid'){
-    const result=await db.prepare(`UPDATE registrations SET commission_paid_at=? WHERE id=? AND status='confirmed' AND commission_paid_at IS NULL AND (EXISTS (SELECT 1 FROM registrations a WHERE a.affiliate_code=registrations.referral_code AND a.status='confirmed' AND a.id<>registrations.id) OR registrations.referral_code IN (${specialPlaceholders}))`).bind(iso(),id,...specialSlugs).run();
+    const result=await db.prepare(`UPDATE registrations SET commission_paid_at=? WHERE id=? AND status='confirmed' AND commission_paid_at IS NULL AND (EXISTS (SELECT 1 FROM registrations a WHERE a.affiliate_code=registrations.referral_code AND a.status='confirmed' AND a.id<>registrations.id) OR registrations.referral_code IN (${specialPlaceholders}) OR EXISTS (SELECT 1 FROM vip_affiliates v WHERE v.slug=registrations.referral_code))`).bind(iso(),id,...specialSlugs).run();
     if(!result.meta.changes)return error('Comissão não elegível ou já registrada como repassada.',409);
   }else if(action==='unmark_commission_paid'){
     await db.prepare("UPDATE registrations SET commission_paid_at=NULL WHERE id=?").bind(id).run();
   }else if(action==='edit'){
-    const name=textValue(body.name,120),phone=normalizePhone(body.phone),refnote=textValue(body.referral,100),ref=normalizeReferral(refnote);
+    const name=textValue(body.name,120),phone=normalizePhone(body.phone),refnote=textValue(body.referral,100),ref=await normalizeReferral(db,refnote);
     if(name.length<3||!phone)return error('Informe nome completo e WhatsApp com DDD.');
     if(ref===r.affiliate_code)return error('A indicação não pode ser do próprio participante.');
     if(r.status==='confirmed'||r.commission_paid_at)return error('Para alterar os dados, volte a inscrição para pendente e concilie os repasses.',409);
@@ -214,7 +241,8 @@ async function handleApi(request,env,path) {
       const query=await env.DB.prepare(adminListSQL).bind(...specialSlugs).all();
       const counts=await env.DB.prepare('SELECT slug,click_count FROM special_affiliate_clicks').all();
       const clickMap=new Map((counts.results||[]).map(r=>[r.slug,r.click_count]));
-      const specials=specialAffiliates.map(a=>({name:a.name,affiliate_code:a.slug,click_count:clickMap.get(a.slug)||0,status:'special'}));
+      const vip=await env.DB.prepare('SELECT slug,name FROM vip_affiliates').all();
+      const specials=[...specialAffiliates,...(vip.results||[])].map(a=>({name:a.name,affiliate_code:a.slug,click_count:clickMap.get(a.slug)||0,status:'special'})).sort(sortNames);
       const registrations=(query.results||[]).map(r=>({...r,referrer_name:specialBySlug.get(r.referral_code)?.name||r.referrer_name}));
       const drafts=await env.DB.prepare('SELECT d.affiliate_code,d.click_count,d.created_at FROM affiliate_drafts d WHERE NOT EXISTS (SELECT 1 FROM registrations r WHERE r.affiliate_code=d.affiliate_code) ORDER BY d.created_at DESC').all();
       return json({registrations,affiliateDrafts:drafts.results||[],specialAffiliates:specials});
@@ -229,6 +257,7 @@ async function handleApi(request,env,path) {
     if(path==='/api/affiliate/code')return await reserveAffiliate(env.DB,body);
     if(path==='/api/affiliate/recover')return await recoverAffiliate(env.DB,body);
     if(path==='/api/registrations')return await createRegistration(env.DB,body,false);
+    if(path==='/api/admin/vip-affiliates')return await createVIPAffiliate(env.DB,body);
     if(path==='/api/admin/registrations')return await createRegistration(env.DB,body,true);
     if(path==='/api/admin/action')return await adminAction(env.DB,body);
     return error('Página não encontrada.',404);

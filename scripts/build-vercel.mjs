@@ -15,6 +15,8 @@ assert.match(page,/id="pix-chave"><\/code>/);
 assert.match(page,/id="pix-email"><\/strong>/);
 assert.doesNotMatch(page,/0002012648|pix-creators-97\.png|nutratechdigital@gmail\.com/i);
 assert.match(page,/Cadastrar e liberar pagamento/);
+assert.ok(page.includes('<input type="hidden" name="indicacao" value="">'));
+assert.ok(!page.includes('Quem indicou você ou código de indicação'));
 assert.equal(await readFile(resolve(root,'index.html'),'utf8').then(x=>x.replace(/"\s*,\s*"/g,'","')),page.replace(/"\s*,\s*"/g,'","'),'Root HTML must match current public page');
 const paths=['banner-local-cdl-goiania.webp','creators-brasil-experience.webp','next-one-community.webp','tiktok-footer.webp','vhyra-shop.webp'];
 await rm(out,{recursive:true,force:true});await mkdir(resolve(out,'assets'),{recursive:true});
@@ -25,5 +27,6 @@ for(const p of ['/','/index.html','/api/registrations','/api/checkout','/api/aff
  assert.ok(config.rewrites.some(r=>r.source===p&&r.destination.endsWith(p)), 'Missing route: '+p);
 }
 assert.ok(!config.rewrites.some(r=>r.source.startsWith('/api/admin')));
+assert.ok(config.rewrites.some(r=>r.source.startsWith('/:slug(')&&r.destination.endsWith('/vip/:slug')),'Missing dynamic VIP referral route');
 assert.equal(config.outputDirectory,'public');
 console.log('Vercel: current registration page and five public assets; no payment data or admin source in public output.');

@@ -28,6 +28,10 @@ assert.equal((await worker.fetch(new Request(origin+'/assets/pix-creators-97.png
 assert.match(html,/<section class="pix-section" id="pix" hidden>/);
 assert.match(html,/<button type="button" id="affiliate-generate" class="primary-btn" hidden>/);
 assert.match(html,/Cadastrar e liberar pagamento/);
+assert.ok(html.includes('<input type="hidden" name="indicacao" value="">'));
+assert.ok(!html.includes('Quem indicou você ou código de indicação'));
+assert.ok(html.includes('if(referral)form.elements.indicacao.value=referral'));
+assert.ok(html.includes('referral:form.elements.indicacao.value.trim()'));
 assert.ok(html.includes('id="btn-nova-inscricao" class="btn--ghost" hidden'));
 assert.ok(html.includes("registrationToken=crypto.randomUUID();registration=null"));
 assert.ok(html.includes('id="pix-chave"></code>'));

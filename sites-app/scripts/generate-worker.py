@@ -24,7 +24,7 @@ export default {
     if (!['GET','HEAD'].includes(request.method)) {
       return new Response('Método não permitido', {status:405,headers:{Allow:'GET, HEAD'}});
     }
-    if (path === '/' || path === '/index.html' || /^\/CBE-[A-F0-9]{12}\/?$/i.test(path) || isSpecialPath(path)) {
+    if (path === '/' || path === '/index.html' || /^\/CBE-[A-F0-9]{12}\/?$/i.test(path) || await isSpecialPath(env.DB,path.startsWith('/vip/')?path.slice(4):path)) {
       await countReferralVisit(request,env,url);
       return new Response(request.method === 'HEAD' ? null : page, {
         headers: {'content-type':'text/html; charset=utf-8','cache-control':'no-store'}

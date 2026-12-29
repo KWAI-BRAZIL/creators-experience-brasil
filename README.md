@@ -18,3 +18,7 @@ Configure a raiz deste repositório como Root Directory. O `vercel.json` executa
 - `cd sites-app && npm test` — valida gates, códigos exclusivos, links especiais, cliques, login, comissões e CSRF usando SQLite e Pix fictício.
 
 O código no GitHub não contém segredos de runtime nem dados do banco. O backend está hospedado no ChatGPT Sites, e não é migrado para a Vercel.
+
+## Afiliados VIP
+
+No painel Afiliados, a lista de cadastrados fica em ordem alfabética. O botão Cadastrar Afiliado VIP salva nome e slug exclusivo no banco. Novos links públicos são encaminhados ao Worker por uma rota dinâmica, sem novos deploys por afiliado. O formulário do participante não exibe o campo de indicação: a atribuição vem do link de entrada, conservada até o cadastro.

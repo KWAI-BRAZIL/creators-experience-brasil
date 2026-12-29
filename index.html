@@ -168,10 +168,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
           <input type="tel" name="whatsapp" inputmode="tel" autocomplete="tel" required="" maxlength="35" placeholder="(62) 99999-9999">
           <small class="field-error" data-error-for="whatsapp"></small>
         </label>
-        <label>
-          <span>Quem indicou você ou código de indicação (opcional)</span>
-          <input type="text" name="indicacao" placeholder="Nome ou código CBE" maxlength="100">
-        </label>
+        <input type="hidden" name="indicacao" value="">
         <label>
           <span>Modalidade de ingresso</span>
           <select name="modalidade" id="select-modalidade-form" required="" autocomplete="off"><option value="primeiro-lote">Duplo (2 pessoas) — R$ 97,00</option></select>
@@ -267,8 +264,8 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
 const data={"primeiro-lote":{label:"Duplo (2 pessoas) — 1º lote",price:97.00}};
 const q=(s)=>document.querySelector(s);const select=q('#select-modalidade-form');const form=q('#form-inscricao');const money=(n)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const affiliatePattern=/^CBE-[A-F0-9]{12}$/;
-const specialReferralSlugs=new Set(["nara-batista", "danniel-paniago", "danilo-nakaw", "keven-borges", "pedro-borges-mmn-news", "marya-clara-metodo-myc"]);
-const normalizeReferral=value=>{const raw=String(value||'').trim(),upper=raw.toUpperCase(),lower=raw.toLowerCase();return affiliatePattern.test(upper)?upper:specialReferralSlugs.has(lower)?lower:'';};
+const specialReferralSlugs=new Set(["nara-batista","danniel-paniago","danilo-nakaw","keven-borges","pedro-borges-mmn-news","marya-clara-metodo-myc"]);
+const normalizeReferral=value=>{const raw=String(value||'').trim(),upper=raw.toUpperCase(),lower=raw.toLowerCase();return affiliatePattern.test(upper)?upper:(specialReferralSlugs.has(lower)||(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(lower)&&lower.length>=3&&lower.length<=80&&!/^cbe(?:-|$)/.test(lower)))?lower:'';};
 const affiliateKey='cbe2027-affiliate-code';
 let affiliateCode='',savedAffiliateCode='',registration=null;
 try{const saved=localStorage.getItem(affiliateKey)||'';if(affiliatePattern.test(saved))savedAffiliateCode=saved;}catch{}
@@ -280,7 +277,7 @@ if(!/^[0-9a-f-]{36}$/i.test(registrationToken)){
  try{localStorage.setItem(registrationTokenKey,registrationToken);}catch{}
 }
 const referralKey='cbe2027-referral';
-const routeCode=normalizeReferral(location.pathname.replace(/^\/|\/$/g,''));
+const routeCode=normalizeReferral(location.pathname.replace(/^\/vip\//,'/').replace(/^\/|\/$/g,''));
 const incoming=normalizeReferral(routeCode||new URLSearchParams(location.search).get('ref'));
 let referral='';
 try{
