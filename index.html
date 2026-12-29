@@ -263,14 +263,14 @@ const affiliatePattern=/^CBE-[A-F0-9]{12}$/;
 const affiliateKey='cbe2027-affiliate-code';
 let affiliateCode='';
 try{const saved=localStorage.getItem(affiliateKey)||'';if(affiliatePattern.test(saved))affiliateCode=saved;}catch{}
-const referral=(new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase();
+const routeCode=location.pathname.match(/^\/(CBE-[A-F0-9]{12})\/?$/i)?.[1]||'';
+const referral=(routeCode||new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase();
 if(affiliatePattern.test(referral)&&referral!==affiliateCode)form.elements.indicacao.value=referral;
 const affiliateBtn=q('#affiliate-generate'),affiliateResult=q('#affiliate-result'),affiliateLink=q('#affiliate-link'),affiliateStatus=q('#affiliate-status');
 function renderAffiliate(){
  if(!affiliateCode)return;
  q('#affiliate-code').textContent=affiliateCode;
- const url=new URL(location.pathname,location.origin);
- url.searchParams.set('ref',affiliateCode);
+ const url=new URL('/'+affiliateCode,location.origin);
  affiliateLink.value=url.href;
  affiliateResult.hidden=false;
  affiliateBtn.textContent='Copiar link de indicação';
