@@ -1,0 +1,10 @@
+{
+  "name": "creators-brasil-experience",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 scripts/generate-worker.py && bash scripts/build.sh",
+    "validate": "node scripts/validate-artifact.mjs",
+    "test": "npm run build && npm run validate && node scripts/test-referral.mjs && node scripts/test-admin.mjs"
+  }
+}

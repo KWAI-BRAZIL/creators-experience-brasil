@@ -1,0 +1,10 @@
+/dist/
+/worker/index.js
+
+.env
+.env.*
+!.env.example
+/worker/payment.json
+/web/assets/pix-creators-97.png
+*.sqlite
+*.sqlite-*

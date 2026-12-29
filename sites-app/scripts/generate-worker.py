@@ -1,0 +1,38 @@
+from pathlib import Path
+import base64, json
+root=Path(__file__).resolve().parents[1]
+web=root/'web'
+assets={}
+mimes={'.webp':'image/webp','.png':'image/png'}
+for p in sorted((web/'assets').iterdir()):
+    if p.is_file() and p.name!='pix-creators-97.png':
+        assets['/assets/'+p.name]=[mimes[p.suffix],base64.b64encode(p.read_bytes()).decode()]
+specials=json.loads((root/'worker/special-affiliates.json').read_text())
+page=(web/'index.html').read_text().replace('/*special-referrals*/[]',json.dumps([x['slug'] for x in specials]))
+source='const specialAffiliates = '+json.dumps(specials,ensure_ascii=False)+';\nconst page = '+json.dumps(page,ensure_ascii=False)+';\nconst adminPage = '+json.dumps((web/'admin.html').read_text(),ensure_ascii=False)+';\nconst loginPage = '+json.dumps((web/'login.html').read_text(),ensure_ascii=False)+';\nconst assets = '+json.dumps(assets,separators=(',',':'))+';\n'+(root/'worker/api.js').read_text()+'\n'+r"""
+export default {
+  async fetch(request, env={}) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (path.startsWith('/api/')) return handleApi(request,env,path);
+    if (path === '/admin' || path === '/admin/') return adminResponse(request,env);
+    if (!['GET','HEAD'].includes(request.method)) {
+      return new Response('Método não permitido', {status:405,headers:{Allow:'GET, HEAD'}});
+    }
+    if (path === '/' || path === '/index.html' || /^\/CBE-[A-F0-9]{12}\/?$/i.test(path) || isSpecialPath(path)) {
+      await countReferralVisit(request,env,url);
+      return new Response(request.method === 'HEAD' ? null : page, {
+        headers: {'content-type':'text/html; charset=utf-8','cache-control':'no-store'}
+      });
+    }
+    if (Object.hasOwn(assets,path)) {
+      const [type,encoded] = assets[path];
+      const body = request.method === 'HEAD' ? null : Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+      return new Response(body,{headers:{'content-type':type,'cache-control':'private, max-age=86400'}});
+    }
+    return new Response('Página não encontrada',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});
+  }
+};
+"""
+(root/'worker').mkdir(exist_ok=True)
+(root/'worker/index.js').write_text(source)

@@ -1,0 +1,40 @@
+# Creators Brasil Experience 2027 — aplicação atual
+
+Snapshot da versão publicada em ChatGPT Sites, commit de origem `2c97fa98ada888bc45001a50bb3f5184cd91e2f0`.
+
+## Estrutura
+
+- `web/`: página do evento, checkout condicionado à inscrição, login e painel administrativo.
+- `worker/`: API, proteção do painel, cadastro, pagamento, afiliação e os seis links especiais.
+- `drizzle/`: migrações D1 (inscrições, cliques, sessões, recuperação e links especiais).
+- `scripts/`: geração do Worker, build, validação e testes.
+- `.openai/hosting.json`: manifesto do Site original; reutilize somente com autorização para o projeto.
+
+## Desenvolver e testar
+
+Requisitos: Python 3, Bash, Node.js 22.13+ com `node:sqlite` disponível. Não há dependências npm externas.
+
+```sh
+npm test
+```
+
+O build gera `dist/server/index.js` com o Worker ESM e as migrações de banco. Os testes usam banco SQLite em memória, dados de teste e Pix fictício.
+
+## Hospedagem e configuração
+
+O código usa Cloudflare Workers/D1 e cabeçalhos de identidade confiáveis da hospedagem ChatGPT Sites. Não publique como HTML estático nem confie em cabeçalhos de identidade fornecidos diretamente por visitantes. Uma migração para Vercel ou outro provedor exige adaptar a autenticação e a camada de dados.
+
+Configure o banco D1 com binding `DB` e aplique as migrações em ordem. Configure os segredos de runtime indicados em `.env.example`:
+
+- `ADMIN_EMAIL`: conta proprietária autorizada na hospedagem.
+- `ADMIN_LOGIN_EMAIL`: e-mail do login administrativo.
+- `ADMIN_PASSWORD_VERIFIER`: verificador no formato `saltHex:hashHex`, PBKDF2-SHA256, 100.000 iterações, salt aleatório de 16 bytes, hash de 32 bytes. Não armazene a senha em texto puro.
+- `PAYMENT_EMAIL`, `PAYMENT_PAYLOAD`, `PAYMENT_QR_BASE64`: dados Pix e conteúdo PNG em base64 (sem prefixo `data:`), configurados apenas no servidor.
+
+**Exportação para repositório público:** os dados reais de Pix foram removidos deste snapshot e substituídos por variáveis de runtime. A versão publicada no ChatGPT Sites continua com a sua configuração existente; nenhum dado de produção, sessão, senha ou chave de acesso ao banco foi exportado.
+
+O ingresso duplo do primeiro lote custa R$ 97,00; comissão de R$ 48,50 por venda indicada elegível. Confirmação do Pix e registro de repasse são manuais. Afiliados especiais não exigem compra própria e têm URLs de nome e rastreamento individual.
+
+## URL
+
+A versão publicada é https://creatorsbrasilexperience.frillychick32.chatgpt.site/ e o painel é `/admin`. As URLs de afiliados usam a origem atual do navegador. Para utilizar outro domínio será necessário configurar a hospedagem e o DNS; a versão do GitHub não é uma publicação automática deste backend.
