@@ -1,10 +1,4 @@
 {
-  "rewrites": [
-    {
-      "source": "/CBE-:code([A-F0-9]{12})",
-      "destination": "/index.html"
-    }
-  ],
   "redirects": [
     {
       "source": "/creatorsbradmin",
@@ -14,6 +8,41 @@
     {
       "source": "/admin",
       "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/creatorsbradmin",
+      "permanent": false
+    },
+    {
+      "source": "/nara-batista",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/nara-batista",
+      "permanent": false
+    },
+    {
+      "source": "/danniel-paniago",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/danniel-paniago",
+      "permanent": false
+    },
+    {
+      "source": "/danilo-nakaw",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/danilo-nakaw",
+      "permanent": false
+    },
+    {
+      "source": "/keven-borges",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/keven-borges",
+      "permanent": false
+    },
+    {
+      "source": "/pedro-borges-mmn-news",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/pedro-borges-mmn-news",
+      "permanent": false
+    },
+    {
+      "source": "/marya-clara-metodo-myc",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/marya-clara-metodo-myc",
+      "permanent": false
+    },
+    {
+      "source": "/CBE-:code([A-F0-9]{12})",
+      "destination": "https://creatorsbrasilexperience.frillychick32.chatgpt.site/CBE-:code",
       "permanent": false
     }
   ]

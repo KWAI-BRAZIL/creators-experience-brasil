@@ -35,7 +35,7 @@ function actions(r,kind){const a=el('div',null,'actions');
  }
  return a
 }
-const affiliateURL=code=>new URL('/'+code,location.origin).href;
+const affiliateURL=code=>new URL('/'+encodeURIComponent(code),'https://creatorsexperiencebrasil.site').href;
 const clicks=r=>Number(r.click_count||0);
 function affiliateRows(){
  const specials=state.specials.map(a=>({...a,id:null,phone:'',sales:0,owed:0,paid:0,indicated:0}));

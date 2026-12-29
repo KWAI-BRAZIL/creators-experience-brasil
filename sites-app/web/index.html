@@ -297,7 +297,7 @@ const registrationStatus=q('#registration-status'),registerButton=q('#btn-cadast
 function renderAffiliate(){
  if(!registration||registration.status==='cancelled'||!affiliateCode)return;
  q('#affiliate-code').textContent=affiliateCode;
- affiliateLink.value=new URL('/'+affiliateCode,location.origin).href;
+ affiliateLink.value=new URL('/'+encodeURIComponent(affiliateCode),'https://creatorsexperiencebrasil.site').href;
  affiliateResult.hidden=false;affiliateBtn.hidden=false;q('#affiliate-register').hidden=true;
 }
 function setAffiliateCode(code){

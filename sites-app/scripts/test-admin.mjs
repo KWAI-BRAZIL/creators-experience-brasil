@@ -27,7 +27,9 @@ const login=await call('/api/admin/login',{email:'login@example.invalid',passwor
 assert.equal(login.status,200);
 assert.match(login.cookie,/HttpOnly; Secure; SameSite=Strict/);
 owner.cookie=login.cookie.split(';')[0];
-assert.match((await call('/creatorsbradmin')).data,/Painel administrativo/);
+const dashboard=(await call('/creatorsbradmin')).data;
+assert.match(dashboard,/Painel administrativo/);
+assert.match(dashboard,/new URL\('\/'\+encodeURIComponent\(code\),'https:\/\/creatorsexperiencebrasil\.site'\)/);
 assert.equal((await call('/api/admin/data',null,{...owner,cookie:'__Host-cbe_admin='+'0'.repeat(64)})).status,401);
 assert.equal((await call('/api/admin/data',null,{})).status,403);
 assert.equal((await call('/api/admin/data')).data.registrations.length,0);

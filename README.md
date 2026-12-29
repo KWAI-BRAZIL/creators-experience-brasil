@@ -17,3 +17,7 @@ Os arquivos `index.html`, `assets/`, `_redirects` e `vercel.json` da raiz foram 
 O repositório é público. Não foram exportadas senhas, sessões, dados do banco de produção nem os valores de pagamento da versão atual. O Pix e a confirmação do repasse permanecem manuais.
 
 O projeto estático Vercel redireciona `/creatorsbradmin` (e `/admin`) ao painel protegido hospedado no ChatGPT Sites. Esse redirecionamento não transfere o backend nem mantém o domínio Vercel na barra de endereços.
+
+### Links de afiliados
+
+O domínio https://creatorsexperiencebrasil.site/ redireciona os seis nomes de afiliados especiais e os códigos `CBE-` para o backend original, preservando a rota de indicação. O painel e os links gerados usam o domínio personalizado; o banco e a autenticação continuam no ChatGPT Sites.

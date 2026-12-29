@@ -29,5 +29,6 @@ assert.match(html,/<section class="pix-section" id="pix" hidden>/);
 assert.match(html,/<button type="button" id="affiliate-generate" class="primary-btn" hidden>/);
 assert.match(html,/Cadastrar e liberar pagamento/);
 assert.doesNotMatch(html,/payment@example\.invalid|TEST_ONLY_NOT_A_PAYMENT|pix-creators-97\.png/);
-assert.equal(new URL('/'+good,origin).href,origin+'/'+good);
+assert.match(html,/new URL\('\/'\+encodeURIComponent\(affiliateCode\),'https:\/\/creatorsexperiencebrasil\.site'\)/);
+assert.equal(new URL('/'+good,'https://creatorsexperiencebrasil.site').href,'https://creatorsexperiencebrasil.site/'+good);
 console.log('Home, direct referral and legacy query return identical page; five public assets verified; QR and Pix payload are not public.');

@@ -1,6 +1,6 @@
 # Creators Brasil Experience 2027 — aplicação atual
 
-Snapshot da versão publicada em ChatGPT Sites, commit de origem `a2462c8dc3b5cdd3e40de7a0b2c2e31703157be7`.
+Snapshot da versão publicada em ChatGPT Sites, commit de origem `e34b6cf6eebfb3a5fbc62b65e277e47508f8428f`.
 
 ## Estrutura
 
@@ -37,4 +37,4 @@ O ingresso duplo do primeiro lote custa R$ 97,00; comissão de R$ 48,50 por vend
 
 ## URL
 
-A versão publicada é https://creatorsbrasilexperience.frillychick32.chatgpt.site/ e o painel é `/creatorsbradmin` (o caminho antigo `/admin` redireciona para o novo). As URLs de afiliados usam a origem atual do navegador. Para utilizar outro domínio será necessário configurar a hospedagem e o DNS; a versão do GitHub não é uma publicação automática deste backend.
+A versão publicada é https://creatorsbrasilexperience.frillychick32.chatgpt.site/ e o painel fica em `/creatorsbradmin`. Os links de afiliados usam https://creatorsexperiencebrasil.site/ seguido do nome especial ou código CBE. A configuração Vercel redireciona esses caminhos para o backend original preservando a atribuição. A aplicação e o banco ainda estão hospedados no ChatGPT Sites; as restrições de acesso existentes permanecem.
