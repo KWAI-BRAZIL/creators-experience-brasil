@@ -8,13 +8,16 @@ for p in sorted((web/'assets').iterdir()):
     if p.is_file() and not p.name.startswith('pix-'):
         assets['/assets/'+p.name]=[mimes[p.suffix],base64.b64encode(p.read_bytes()).decode()]
 specials=json.loads((root/'worker/special-affiliates.json').read_text())
+approved_file=root/'worker/approved-affiliate-links.json'
+approved=json.loads(approved_file.read_text()) if approved_file.is_file() else []
 page=(web/'index.html').read_text().replace('/*special-referrals*/[]',json.dumps([x['slug'] for x in specials]))
-source='const specialAffiliates = '+json.dumps(specials,ensure_ascii=False)+';\nconst page = '+json.dumps(page,ensure_ascii=False)+';\nconst adminPage = '+json.dumps((web/'admin.html').read_text(),ensure_ascii=False)+';\nconst loginPage = '+json.dumps((web/'login.html').read_text(),ensure_ascii=False)+';\nconst assets = '+json.dumps(assets,separators=(',',':'))+';\n'+(root/'worker/api.js').read_text()+'\n'+r"""
+source='const approvedAffiliateLinks = '+json.dumps(approved)+';\nconst specialAffiliates = '+json.dumps(specials,ensure_ascii=False)+';\nconst page = '+json.dumps(page,ensure_ascii=False)+';\nconst adminPage = '+json.dumps((web/'admin.html').read_text(),ensure_ascii=False)+';\nconst loginPage = '+json.dumps((web/'login.html').read_text(),ensure_ascii=False)+';\nconst assets = '+json.dumps(assets,separators=(',',':'))+';\n'+(root/'worker/api.js').read_text()+'\n'+r"""
 export default {
   async fetch(request, env={}) {
     const url = new URL(request.url);
     const path = url.pathname;
     if (path.startsWith('/api/')) return handleApi(request,env,path);
+    if (request.method==='GET' && (path==='/' || path==='/index.html')) await backfillAffiliateLinks(env);
     // The old URL remains a temporary redirect; authorization is unchanged.
     if (path === '/admin' || path === '/admin/' || path === '/creatorsbradmin/') {
       if (!['GET','HEAD'].includes(request.method)) return new Response('Método não permitido',{status:405,headers:{Allow:'GET, HEAD'}});

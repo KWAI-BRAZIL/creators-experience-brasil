@@ -11,6 +11,7 @@ sqlite.exec(readFileSync(new URL('../drizzle/0003_special_affiliate_clicks.sql',
 sqlite.exec(readFileSync(new URL('../drizzle/0004_vip_affiliates.sql',import.meta.url),'utf8'));
 sqlite.exec(readFileSync(new URL('../drizzle/0005_ticket_types.sql',import.meta.url),'utf8'));
 sqlite.exec(readFileSync(new URL('../drizzle/0006_affiliate_slugs.sql',import.meta.url),'utf8'));
+sqlite.exec(readFileSync(new URL('../drizzle/0007_linked_vip_affiliates.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){const s=sqlite.prepare(sql);return{bind(...a){return{async run(){const r=s.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return s.get(...a)||null},async all(){return{results:s.all(...a)}}}},async all(){return{results:s.all()}},async first(){return s.get()||null}}}};
 const origin='https://creatorsbrasilexperience.frillychick32.chatgpt.site';
 const owner={ 'oai-authenticated-user-id':'test-owner', 'oai-authenticated-user-email':'owner@example.invalid'};
@@ -250,7 +251,39 @@ assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===f
 // A record created before the migration retains its original public code.
 sqlite.prepare('UPDATE registrations SET affiliate_slug=NULL WHERE id=?').run(r1.data.id);
 assert.equal((await call('/'+reg1.affiliateCode,null,{})).status,200);
-assert.equal((await call('/api/checkout',{clientToken:newClient},{})).data.registration.affiliateSlug,null);
+assert.ok((await call('/api/checkout',{clientToken:newClient},{})).data.registration.affiliateSlug);
+// Explicitly approved VIP linking: preserve both routes and aggregate historical clicks/commissions.
+const linkedInput={name:'Danniel Paniago',phone:'62999900501',clientToken:crypto.randomUUID()};
+const vipLinked=await call('/api/registrations',linkedInput,{});assert.equal(vipLinked.status,201);
+assert.equal(vipLinked.data.affiliateSlug,'danniel-paniago-2');
+const oldLinkedCode=vipLinked.data.affiliateCode;
+const historic=await call('/api/registrations',{name:'Indicado Histórico',phone:'62999900502',clientToken:crypto.randomUUID(),referral:oldLinkedCode},{});
+assert.equal(historic.status,201);assert.equal((await action(historic.data.id,'confirm')).status,200);
+assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===historic.data.id).commission_cents,0);
+assert.equal((await call('/'+oldLinkedCode,null,{})).status,200);
+const beforeLink=(await call('/api/admin/data')).data.specialAffiliates.find(a=>a.affiliate_code==='danniel-paniago').click_count;
+// Simulate a pre-migration registration with no alias. Approval identifies exact record, not matching name.
+sqlite.prepare('UPDATE registrations SET affiliate_slug=NULL WHERE id=?').run(vipLinked.data.id);
+env.AFFILIATE_LINK_APPROVALS=JSON.stringify([{registrationId:vipLinked.data.id,slug:'danniel-paniago'}]);
+assert.equal((await call('/',null,{})).status,200);
+let linkedData=(await call('/api/admin/data')).data;
+const linkedRecord=linkedData.registrations.find(r=>r.id===vipLinked.data.id);
+assert.equal(linkedRecord.linked_vip_slug,'danniel-paniago');assert.equal(linkedRecord.affiliate_slug,'danniel-paniago');
+assert.equal(linkedData.specialAffiliates.find(a=>a.affiliate_code==='danniel-paniago').linked_registration_id,vipLinked.data.id);
+assert.equal(linkedData.specialAffiliates.find(a=>a.affiliate_code==='danniel-paniago').click_count,beforeLink+1);
+assert.equal(linkedData.registrations.find(r=>r.id===historic.data.id).referral_code,'danniel-paniago');
+assert.equal(linkedData.registrations.find(r=>r.id===historic.data.id).commission_cents,4850);
+assert.equal((await action(historic.data.id,'mark_commission_paid')).status,200);
+assert.equal((await call('/api/checkout',{clientToken:linkedInput.clientToken},{})).data.registration.affiliateSlug,'danniel-paniago');
+assert.equal((await call('/'+oldLinkedCode,null,{})).status,200);
+assert.equal((await call('/danniel-paniago',null,{})).status,200);
+linkedData=(await call('/api/admin/data')).data;assert.equal(linkedData.specialAffiliates.find(a=>a.affiliate_code==='danniel-paniago').click_count,beforeLink+3);
+assert.equal((await call('/api/registrations',{...linkedInput,referral:'danniel-paniago'},{})).status,400);
+assert.equal((await call('/api/registrations',{...linkedInput,referral:oldLinkedCode},{})).status,400);
+const newNamed=await call('/api/registrations',{name:'Novo Indicado VIP',phone:'62999900503',clientToken:crypto.randomUUID(),referral:oldLinkedCode},{});
+assert.equal(newNamed.status,201);
+assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===newNamed.data.id).referral_code,'danniel-paniago');
+delete env.AFFILIATE_LINK_APPROVALS;
 const csrf=await worker.fetch(new Request(origin+'/api/admin/action',{method:'POST',headers:{...owner,origin:'https://wrong.example.invalid','content-type':'application/json'},body:JSON.stringify({id:manual.data.id,action:'confirm'})}),env);assert.equal(csrf.status,400);
 assert.equal((await call('/api/admin/logout',{})).status,200);
 assert.equal((await call('/api/admin/data')).status,401);

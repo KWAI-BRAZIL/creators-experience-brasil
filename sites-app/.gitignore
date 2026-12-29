@@ -8,3 +8,5 @@
 /web/assets/pix-creators-97.png
 *.sqlite
 *.sqlite-*
+
+/worker/approved-affiliate-links.json
