@@ -16,19 +16,22 @@ sqlite.exec(readFileSync(new URL('../drizzle/0008_compact_affiliate_links.sql',i
 sqlite.exec(readFileSync(new URL('../drizzle/0009_affiliate_management.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){const s=sqlite.prepare(sql);return{bind(...a){return{async run(){const r=s.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return s.get(...a)||null},async all(){return{results:s.all(...a)}}}},async all(){return{results:s.all()}},async first(){return s.get()||null}}}};
 const origin='https://creatorsbrasilexperience.frillychick32.chatgpt.site';
-const owner={ 'oai-authenticated-user-id':'test-owner', 'oai-authenticated-user-email':'owner@example.invalid'};
+const owner={}; // A standalone admin session does not need ChatGPT identity headers.
 const password='test-password-not-real';const salt=Buffer.from('1234567890abcdef1234567890abcdef','hex');const fakePix='TEST_ONLY_NOT_A_PAYMENT';const fakeQr='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=';const env={DB,PAYMENT_EMAIL:'payment@example.invalid',PAYMENT_PAYLOAD:fakePix,PAYMENT_QR_BASE64:fakeQr,PAYMENT_VIP_PAYLOAD:"TEST_VIP_NOT_A_PAYMENT",PAYMENT_VIP_QR_BASE64:fakeQr,ADMIN_EMAIL:'owner@example.invalid',ADMIN_LOGIN_EMAIL:'login@example.invalid',ADMIN_PASSWORD_VERIFIER:salt.toString('hex')+':'+pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')};
 async function call(path,body,headers=owner){const h={...headers};if(body){h.origin=origin;h['content-type']='application/json'}const r=await worker.fetch(new Request(origin+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined}),env);return{status:r.status,cookie:r.headers.get('set-cookie'),data:r.headers.get('content-type')?.includes('json')?await r.json():await r.text()}}
-assert.equal((await call('/creatorsbradmin',null,{})).status,401);
+assert.equal((await call('/creatorsbradmin',null,{})).status,200);
+assert.match((await call('/creatorsbradmin',null,{})).data,/Entrar no painel/);
 const oldAdmin=await worker.fetch(new Request(origin+'/admin?utm_source=test'),env);
 assert.equal(oldAdmin.status,302);assert.equal(oldAdmin.headers.get('location'),'/creatorsbradmin?utm_source=test');
 const canonical=await worker.fetch(new Request(origin+'/creatorsbradmin/'),env);assert.equal(canonical.status,302);assert.equal(canonical.headers.get('location'),'/creatorsbradmin');
-assert.match((await call('/creatorsbradmin',null,{})).data,/return_to=%2Fcreatorsbradmin/);
+assert.doesNotMatch((await call('/creatorsbradmin',null,{})).data,/signin-with-chatgpt/);
 
-assert.equal((await call('/creatorsbradmin',null,{'oai-authenticated-user-id':'other','oai-authenticated-user-email':'other@example.invalid'})).status,403);
+assert.match((await call('/creatorsbradmin',null,{'oai-authenticated-user-id':'other','oai-authenticated-user-email':'other@example.invalid'})).data,/Entrar no painel/);
+assert.equal((await call('/api/admin/data',null,{'oai-authenticated-user-id':'test-owner','oai-authenticated-user-email':'owner@example.invalid'})).status,401);
 assert.match((await call('/creatorsbradmin')).data,/Entrar no painel/);
 assert.equal((await call('/api/admin/data')).status,401);
 assert.equal((await call('/api/admin/login',{email:'login@example.invalid',password:'wrong'})).status,401);
+assert.equal((await call('/api/admin/login',{email:'other@example.invalid',password})).status,401);
 const login=await call('/api/admin/login',{email:'login@example.invalid',password});
 assert.equal(login.status,200);
 assert.match(login.cookie,/HttpOnly; Secure; SameSite=Strict/);
@@ -37,8 +40,22 @@ const dashboard=(await call('/creatorsbradmin')).data;
 assert.match(dashboard,/Painel administrativo/);
 assert.match(dashboard,/new URL\('\/'\+encodeURIComponent\(code\),'https:\/\/creatorsexperiencebrasil\.site'\)/);
 assert.equal((await call('/api/admin/data',null,{...owner,cookie:'__Host-cbe_admin='+'0'.repeat(64)})).status,401);
-assert.equal((await call('/api/admin/data',null,{})).status,403);
+assert.equal((await call('/api/admin/data',null,{})).status,401);
 assert.equal((await call('/api/admin/data')).data.registrations.length,0);
+// Current sessions are independent of ChatGPT, expire on credential rotation, and cannot be forged.
+const verifier=env.ADMIN_PASSWORD_VERIFIER;
+env.ADMIN_PASSWORD_VERIFIER='0'.repeat(32)+':'+'0'.repeat(64);
+assert.equal((await call('/api/admin/data')).status,401);
+env.ADMIN_PASSWORD_VERIFIER=verifier;
+assert.equal((await call('/api/admin/data')).status,200);
+const token=owner.cookie.split('=')[1], tokenHash=createHash('sha256').update(token).digest('hex');
+const expires=sqlite.prepare('SELECT expires_at FROM admin_sessions WHERE token_hash=?').get(tokenHash).expires_at;
+sqlite.prepare('UPDATE admin_sessions SET expires_at=? WHERE token_hash=?').run(Date.now()-1,tokenHash);
+assert.equal((await call('/api/admin/data')).status,401);
+sqlite.prepare('UPDATE admin_sessions SET expires_at=? WHERE token_hash=?').run(expires,tokenHash);
+assert.equal((await call('/api/admin/data')).status,200);
+const invalidOrigin=await worker.fetch(new Request(origin+'/api/admin/login',{method:'POST',headers:{origin:'https://wrong.example.invalid','content-type':'application/json'},body:JSON.stringify({email:'login@example.invalid',password})}),env);
+assert.equal(invalidOrigin.status,400);
 const specialList=JSON.parse(readFileSync(new URL('../worker/special-affiliates.json',import.meta.url),'utf8'));
 const initial=(await call('/api/admin/data')).data.specialAffiliates;
 assert.equal(initial.length,6);
@@ -112,7 +129,7 @@ assert.equal((await call('/CBE-CCCCCCCCCCCC',null,{})).status,200);
 assert.equal((await call('/'+reg1.affiliateCode,null,{'user-agent':'Mozilla/5.0 (Android) WhatsApp/2.0','sec-fetch-dest':'document'})).status,200);
 assert.equal(await clickTotal(reg1.affiliateCode),4);
 assert.equal(await clickTotal(reg2.affiliateCode),1);
-assert.equal((await call('/api/admin/data',null,{})).status,403);
+assert.equal((await call('/api/admin/data',null,{})).status,401);
 const action=(id,action)=>call('/api/admin/action',{id,action});
 assert.equal((await action(r2.data.id,'confirm')).status,200);
 assert.equal((await call('/api/checkout',{clientToken:reg2.clientToken},{})).data.payment,null);
@@ -132,7 +149,7 @@ assert.equal((await call('/api/checkout',{clientToken:reg2.clientToken},{})).dat
 assert.equal((await call('/api/affiliate/code',{clientToken:reg2.clientToken},{})).status,403);
 assert.equal((await commissionData()).commission_cents,0);
 // Recovery must be generated by an authenticated administrator and is single-use.
-assert.equal((await call('/api/admin/recovery',{id:r1.data.id},{})).status,403);
+assert.equal((await call('/api/admin/recovery',{id:r1.data.id},{})).status,401);
 const rec=await call('/api/admin/recovery',{id:r1.data.id});assert.equal(rec.status,200);
 const newClient=crypto.randomUUID();
 const recovered=await call('/api/affiliate/recover',{recoveryToken:rec.data.token,clientToken:newClient},{});assert.equal(recovered.status,200);assert.equal(recovered.data.affiliateCode,reg1.affiliateCode);
@@ -170,7 +187,7 @@ assert.equal(named.status,201);
 assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===named.data.id).referral_code,'nara-batista');
 // VIP is an owner-only, persistent named affiliate, with the same attribution and eligibility rules as the six originals.
 const vipBody={name:'André Criador Teste',slug:'parceiro-andre'};
-assert.equal((await call('/api/admin/vip-affiliates',vipBody,{})).status,403);
+assert.equal((await call('/api/admin/vip-affiliates',vipBody,{})).status,401);
 assert.equal((await call('/api/admin/vip-affiliates',vipBody,{...owner,cookie:''})).status,401);
 for(const slug of ['admin','creatorsbradmin','api','assets','signin-with-chatgpt','nara-batista','cbe-aaaaaaaaaaaa']){
  assert.equal((await call('/api/admin/vip-affiliates',{...vipBody,slug})).status,409);
@@ -318,7 +335,7 @@ assert.equal(ambiguousBuyer.status,201);assert.equal((await call('/api/admin/dat
 // All management operations here use disposable in-memory test records.
 assert.match(dashboard,/Editar slug/);assert.match(dashboard,/Excluir afiliado/);
 const manage=(affiliateKey,action,slug)=>call('/api/admin/affiliate-link',{affiliateKey,action,slug});
-assert.equal((await call('/api/admin/affiliate-link',{affiliateKey:first.affiliateCode,action:'archive'},{})).status,403);
+assert.equal((await call('/api/admin/affiliate-link',{affiliateKey:first.affiliateCode,action:'archive'},{})).status,401);
 assert.equal((await manage(first.affiliateCode,'edit','nara-batista')).status,409);
 assert.equal((await manage(first.affiliateCode,'edit','admin')).status,400);
 assert.equal((await manage(first.affiliateCode,'edit','joao-silva-novo')).status,200);
@@ -354,8 +371,12 @@ assert.equal((await manage('danniel-paniago','restore')).status,200);
 assert.equal((await call('/danniel-parceiro',null,{})).status,200);
 const csrf=await worker.fetch(new Request(origin+'/api/admin/action',{method:'POST',headers:{...owner,origin:'https://wrong.example.invalid','content-type':'application/json'},body:JSON.stringify({id:manual.data.id,action:'confirm'})}),env);assert.equal(csrf.status,400);
 assert.equal((await call('/api/admin/logout',{})).status,200);
+assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM admin_sessions WHERE token_hash=?').get(tokenHash).n,0);
 assert.equal((await call('/api/admin/data')).status,401);
 delete owner.cookie;
 for(let i=0;i<5;i++)assert.equal((await call('/api/admin/login',{email:'login@example.invalid',password:'wrong'})).status,401);
 assert.equal((await call('/api/admin/login',{email:'login@example.invalid',password})).status,429);
-console.log('Passed: owner-only password authentication, login throttling, logout, mandatory registration before checkout and affiliate code, browser identity, manual linkage and single-use recovery, idempotent registrations, unique phone/code, manual registration, payment confirmation, affiliate eligibility, repass deduplication, referral click attribution, VIP creation, unique slugs, VIP routes and commission, and CSRF.');
+// Changing the claimed client IP cannot evade the account-wide attempt maximum.
+for(let i=1;i<=25;i++)assert.equal((await call('/api/admin/login',{email:'login@example.invalid',password:'wrong'},{'cf-connecting-ip':'192.0.2.'+i})).status,401);
+assert.equal((await call('/api/admin/login',{email:'login@example.invalid',password},{'cf-connecting-ip':'192.0.2.26'})).status,429);
+console.log('Passed: standalone admin password authentication, credential rotation and session expiry, login throttling, logout, mandatory registration before checkout and affiliate code, browser identity, manual linkage and single-use recovery, idempotent registrations, unique phone/code, manual registration, payment confirmation, affiliate eligibility, repass deduplication, referral click attribution, VIP creation, unique slugs, VIP routes and commission, and CSRF.');

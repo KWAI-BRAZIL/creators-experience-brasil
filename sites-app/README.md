@@ -22,11 +22,11 @@ O build gera `dist/server/index.js` com o Worker ESM e as migrações de banco. 
 
 ## Hospedagem e configuração
 
-O código usa Cloudflare Workers/D1 e cabeçalhos de identidade confiáveis da hospedagem ChatGPT Sites. Não publique como HTML estático nem confie em cabeçalhos de identidade fornecidos diretamente por visitantes. Uma migração para Vercel ou outro provedor exige adaptar a autenticação e a camada de dados.
+O código usa Cloudflare Workers/D1. A autenticação administrativa valida o e-mail e o verificador de senha no servidor e usa uma sessão HTTP-only, Secure e SameSite=Strict. Não publique como HTML estático. Uma migração para Vercel ou outro provedor exige adaptar a camada de dados e os controles de segurança.
 
 Configure o banco D1 com binding `DB` e aplique as migrações em ordem. Configure os segredos de runtime indicados em `.env.example`:
 
-- `ADMIN_EMAIL`: conta proprietária autorizada na hospedagem.
+- `ADMIN_EMAIL`: variável de configuração legada (não é exigida para o login administrativo).
 - `ADMIN_LOGIN_EMAIL`: e-mail do login administrativo.
 - `ADMIN_PASSWORD_VERIFIER`: verificador no formato `saltHex:hashHex`, PBKDF2-SHA256, 100.000 iterações, salt aleatório de 16 bytes, hash de 32 bytes. Não armazene a senha em texto puro.
 - `PAYMENT_EMAIL`, `PAYMENT_PAYLOAD`, `PAYMENT_QR_BASE64`: dados Pix e conteúdo PNG em base64 (sem prefixo `data:`), configurados apenas no servidor.
@@ -37,7 +37,7 @@ O ingresso duplo do primeiro lote custa R$ 97,00; comissão de R$ 48,50 por vend
 
 ## URL
 
-A aplicação publicada usa https://creatorsbrasilexperience.frillychick32.chatgpt.site/ e o domínio público https://creatorsexperiencebrasil.site/. O projeto Vercel encaminha as rotas públicas de inscrição, checkout e indicação ao mesmo Worker/D1. Apenas o painel redireciona ao host original, para preservar o login da conta proprietária. Nenhum dado Pix é entregue antes de um cadastro válido; cada inscrição recebe um código aleatório emitido no servidor. A mesma inscrição mantém o código ao recarregar. Para outra pessoa no mesmo navegador, use "Cadastrar outra pessoa"; o código anterior continua válido.
+A aplicação publicada usa https://creatorsbrasilexperience.frillychick32.chatgpt.site/ e o domínio público https://creatorsexperiencebrasil.site/. O projeto Vercel encaminha as rotas públicas de inscrição, checkout e indicação ao mesmo Worker/D1. Apenas o painel redireciona ao host original, para manter a sessão administrativa no mesmo host que seu backend. Nenhum dado Pix é entregue antes de um cadastro válido; cada inscrição recebe um código aleatório emitido no servidor. A mesma inscrição mantém o código ao recarregar. Para outra pessoa no mesmo navegador, use "Cadastrar outra pessoa"; o código anterior continua válido.
 
 A página Vercel é compilada na raiz do repositório e exclui fontes administrativas, arquivos Pix e segredos da saída pública.
 

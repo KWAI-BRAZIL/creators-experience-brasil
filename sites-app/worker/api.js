@@ -145,40 +145,56 @@ async function manageAffiliateLink(db,body){
 const normalizePhone=v=>{let p=textValue(v,35).replace(/\D/g,'');if((p.length===12||p.length===13)&&p.startsWith('55'))p=p.slice(2);return /^\d{10,11}$/.test(p)?p:null;};
 const json=(payload,status=200)=>new Response(JSON.stringify(payload),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const error=(message,status=400)=>json({error:message},status);
-const isOwner=(request,env)=>Boolean(env.ADMIN_EMAIL && request.headers.get('oai-authenticated-user-id') && request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase()===env.ADMIN_EMAIL.trim().toLowerCase());
-const signInPath='/signin-with-chatgpt?return_to=%2Fcreatorsbradmin';
+// The event is public; admin authorization is independent of platform sign-in.
+function adminConfig(env){
+  const email=typeof env.ADMIN_LOGIN_EMAIL==='string'?env.ADMIN_LOGIN_EMAIL.trim().toLowerCase():'';
+  const verifier=typeof env.ADMIN_PASSWORD_VERIFIER==='string'?env.ADMIN_PASSWORD_VERIFIER:'';
+  if(!email||!/^([a-f0-9]{32}):([a-f0-9]{64})$/.test(verifier))return null;
+  const [salt,expected]=verifier.split(':');
+  return {email,salt,expected,verifier};
+}
+const adminSessionOwner=config=>digest('cbe-admin-password-v1:'+config.email+':'+config.verifier);
 const randomHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
 const sessionToken=request=>request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-cbe_admin=([a-f0-9]{64})(?:;|$)/)?.[1]||'';
 const sessionCookie=(token,age)=>'__Host-cbe_admin='+token+'; Path=/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Strict';
 const sameSecret=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;};
 async function isAdmin(request,env) {
-  if(!isOwner(request,env)||!env.DB)return false;
-  const token=sessionToken(request);if(!token)return false;
+  const config=adminConfig(env),token=sessionToken(request);
+  if(!config||!token||!env.DB)return false;
   const row=await env.DB.prepare('SELECT owner_id,expires_at FROM admin_sessions WHERE token_hash=?').bind(await digest(token)).first();
-  return !!row&&row.owner_id===request.headers.get('oai-authenticated-user-id')&&row.expires_at>Date.now();
+  return !!row&&row.owner_id===await adminSessionOwner(config)&&row.expires_at>Date.now();
 }
-const htmlHeaders={'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer'};
+const htmlHeaders={'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','x-robots-tag':'noindex, nofollow'};
 async function adminResponse(request,env) {
   if(!['GET','HEAD'].includes(request.method))return error('Método não permitido.',405);
-  if(!request.headers.get('oai-authenticated-user-id'))return new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Administração</title><body style="background:#08080C;color:#F8F8FC;font-family:system-ui;padding:30px"><h1>Área administrativa</h1><p>Entre com a conta proprietária do site.</p><a style="color:#D4AF37" target="_top" href="'+signInPath+'">Entrar com ChatGPT</a></body></html>',{status:401,headers:htmlHeaders});
-  if(!isOwner(request,env))return new Response('Acesso restrito à conta administradora.',{status:403,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
   try{return new Response(request.method==='HEAD'?null:(await isAdmin(request,env)?adminPage:loginPage),{headers:htmlHeaders});}
   catch{return new Response('Painel temporariamente indisponível.',{status:503,headers:htmlHeaders});}
 }
+async function reserveAdminAttempt(db,key,now,limit){
+  const windowStart=now-900000;
+  return db.prepare("INSERT INTO admin_login_attempts(owner_id,window_start,attempts) VALUES(?,?,1) ON CONFLICT(owner_id) DO UPDATE SET window_start=CASE WHEN window_start<=? THEN excluded.window_start ELSE window_start END,attempts=CASE WHEN window_start<=? THEN 1 ELSE attempts+1 END WHERE window_start<=? OR attempts<? RETURNING attempts").bind(key,now,windowStart,windowStart,windowStart,limit).first();
+}
 async function login(request,env,body){
-  if(!isOwner(request,env))return error('Acesso restrito.',403);
-  const [salt,expected]=(env.ADMIN_PASSWORD_VERIFIER||'').split(':');
-  if(!/^[a-f0-9]{32}$/.test(salt||'')||! /^[a-f0-9]{64}$/.test(expected||'')||!env.ADMIN_LOGIN_EMAIL)return error('Login não configurado.',503);
-  const db=env.DB,owner=request.headers.get('oai-authenticated-user-id'),now=Date.now(),windowStart=now-900000;
-  // Reserve a login attempt atomically. Five attempts per rolling window.
-  const reserved=await db.prepare("INSERT INTO admin_login_attempts(owner_id,window_start,attempts) VALUES(?,?,1) ON CONFLICT(owner_id) DO UPDATE SET window_start=CASE WHEN window_start<=? THEN excluded.window_start ELSE window_start END,attempts=CASE WHEN window_start<=? THEN 1 ELSE attempts+1 END WHERE window_start<=? OR attempts<5 RETURNING attempts").bind(owner,now,windowStart,windowStart,windowStart).first();
-  if(!reserved)return error('Muitas tentativas. Aguarde 15 minutos.',429);
+  const config=adminConfig(env);if(!config)return error('Login não configurado.',503);
+  const {email:expectedEmail,salt,expected}=config;
+  const db=env.DB,owner=await adminSessionOwner(config),now=Date.now(),windowStart=now-900000;
+  // Throttle the source when available; the account-wide cap is enforced even if
+  // an untrusted proxy changes its claimed IP. Missing IPs share one source bucket.
+  const ip=(request.headers.get('cf-connecting-ip')||'').trim();
+  const source=/^[0-9a-f:.]{2,64}$/i.test(ip)?ip:'unknown';
+  const accountKey='password-account:'+owner,sourceKey='password-source:'+await digest(owner+':'+source);
+  const blocked=()=>error('Muitas tentativas. Aguarde 15 minutos.',429);
+  const account=await db.prepare('SELECT window_start,attempts FROM admin_login_attempts WHERE owner_id=?').bind(accountKey).first();
+  if(account&&account.window_start>windowStart&&account.attempts>=30)return blocked();
+  if(!await reserveAdminAttempt(db,sourceKey,now,5))return blocked();
+  if(!await reserveAdminAttempt(db,accountKey,now,30))return blocked();
   const email=textValue(body.email,254).toLowerCase(),password=typeof body.password==='string'&&body.password.length<=256?body.password:'';
+  if(!password)return error('E-mail ou senha incorretos.',401);
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
   const bytes=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(salt.match(/../g),v=>parseInt(v,16)),iterations:100000},key,256);
   const actual=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
-  if(!sameSecret(actual,expected)||email!==env.ADMIN_LOGIN_EMAIL.trim().toLowerCase())return error('E-mail ou senha incorretos.',401);
-  await db.prepare('DELETE FROM admin_login_attempts WHERE owner_id=?').bind(owner).run();
+  if(!sameSecret(actual,expected)||!sameSecret(email,expectedEmail))return error('E-mail ou senha incorretos.',401);
+  await db.prepare('DELETE FROM admin_login_attempts WHERE owner_id=? OR owner_id=? OR window_start<=?').bind(sourceKey,accountKey,windowStart).run();
   await db.prepare('DELETE FROM admin_sessions WHERE expires_at<=?').bind(now).run();
   const previous=sessionToken(request);if(previous)await db.prepare('DELETE FROM admin_sessions WHERE token_hash=? AND owner_id=?').bind(await digest(previous),owner).run();
   const token=randomHex(32);
@@ -186,7 +202,8 @@ async function login(request,env,body){
   const response=json({ok:true});response.headers.set('set-cookie',sessionCookie(token,28800));return response;
 }
 async function logout(request,env){
-  const token=sessionToken(request);if(token)await env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash=? AND owner_id=?').bind(await digest(token),request.headers.get('oai-authenticated-user-id')).run();
+  const token=sessionToken(request),config=adminConfig(env);
+  if(token&&config)await env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash=? AND owner_id=?').bind(await digest(token),await adminSessionOwner(config)).run();
   const response=json({ok:true});response.headers.set('set-cookie',sessionCookie('',0));return response;
 }
 const publicFrontendOrigins=new Set(['https://creatorsexperiencebrasil.site','https://www.creatorsexperiencebrasil.site']);
@@ -363,7 +380,6 @@ async function adminAction(db,body) {
 async function handleApi(request,env,path) {
   try{
     const admin=path.startsWith('/api/admin/');
-    if(admin&&!isOwner(request,env))return error('Acesso restrito.',403);
     if(!env.DB)return error('Banco de dados indisponível. Tente novamente.',503);
     if(admin&&path!=='/api/admin/login'&&!await isAdmin(request,env))return error('Sessão expirada. Entre novamente.',401);
     if(path==='/api/admin/data'&&request.method==='GET'){

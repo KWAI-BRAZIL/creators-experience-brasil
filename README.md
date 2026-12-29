@@ -7,7 +7,7 @@
 
 O site na Vercel usa o front atualizado, sem a chave, o QR Code ou o código Pix no HTML inicial. A pessoa informa nome e WhatsApp, a API cria uma inscrição com código de afiliado exclusivo e só então libera a chave Pix, QR e link. Recarregar mantém o cadastro e o código; o botão "Cadastrar outra pessoa" inicia uma nova inscrição. A confirmação de pagamento permanece manual.
 
-A Vercel encaminha a página e as rotas públicas específicas ao backend existente (incluindo o acesso por nome ou código de afiliado), preservando a URL do domínio e o banco único de inscrições e cliques. O painel administrativo redireciona ao host original, exige a conta proprietária e sua senha. O backend público não libera operações administrativas.
+A Vercel encaminha a página e as rotas públicas específicas ao backend existente (incluindo o acesso por nome ou código de afiliado), preservando a URL do domínio e o banco único de inscrições e cliques. O painel administrativo redireciona ao host original e exige o e-mail e a senha administrativos, sem login prévio no ChatGPT. O backend público não libera operações administrativas.
 
 ## Deploy Vercel
 
