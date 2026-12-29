@@ -1,5 +1,5 @@
 const VIP_LIMIT=10;
-const VIP_COMMISSION_CENTS=0;
+const VIP_COMMISSION_CENTS=14850;
 const ticketCatalog={'primeiro-lote':{amount:97,attendees:2},vip:{amount:297,attendees:1}};
 const vipOccupied=async db=>Number((await db.prepare("SELECT COUNT(*) AS total FROM registrations WHERE ticket_type='vip' AND status<>'cancelled'").first())?.total||0);
 const vipRoomSQL="(SELECT COUNT(*) FROM registrations WHERE ticket_type='vip' AND status<>'cancelled')<"+VIP_LIMIT;
