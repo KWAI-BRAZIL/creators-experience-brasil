@@ -193,7 +193,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
           <span>Modalidade de ingresso</span>
           <select name="modalidade" id="select-modalidade-form" required="" autocomplete="off"><option value="primeiro-lote">Duplo (2 pessoas) — R$ 97,00</option><option value="vip">Área VIP (1 pessoa) — R$ 297,00</option></select>
         </label>
-      <p class="form-note">A chave Pix, o QR Code e seu link de afiliado serão liberados após o cadastro.</p>
+      <p class="form-note">A chave Pix, o QR Code e seu link de afiliado serão liberados após o cadastro. Seu primeiro nome e sobrenome compõem o link público de indicação.</p>
       <button type="submit" id="btn-cadastrar" class="primary-btn">Cadastrar e liberar pagamento</button>
       <p class="form-note" id="registration-status" role="status" aria-live="polite" hidden></p>
       <button type="button" id="btn-nova-inscricao" class="btn--ghost" hidden>Cadastrar outra pessoa</button>
@@ -232,10 +232,8 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
   <span class="step">Programa de afiliados</span>
   <h2 id="affiliate-title">Convide pessoas e ganhe comissão</h2>
   <div class="affiliate__reward"><strong>50%</strong><span>Comissão por venda confirmada</span></div>
-  <p>Compartilhe seu código ou link com seus convidados. Você recebe 50% sobre cada venda elegível confirmada: <strong>R$ 48,50</strong> pelo ingresso duplo de R$ 97,00 e <strong>R$ 148,50</strong> pelo ingresso Área VIP de R$ 297,00.</p>
+  <p>Compartilhe seu link personalizado com seus convidados. Você recebe 50% sobre cada venda elegível confirmada: <strong>R$ 48,50</strong> pelo ingresso duplo de R$ 97,00 e <strong>R$ 148,50</strong> pelo ingresso Área VIP de R$ 297,00.</p>
   <div class="affiliate__result" id="affiliate-result" hidden>
-    <label for="affiliate-code">Seu código de indicação</label>
-    <output id="affiliate-code"></output>
     <label for="affiliate-link">Seu link para compartilhar</label>
     <input type="text" id="affiliate-link" readonly aria-label="Link de indicação">
   </div>
@@ -244,7 +242,7 @@ body.modal-open{overflow:hidden}img{display:block;max-width:100%;height:auto}a{c
   <p class="affiliate__status" id="affiliate-status" role="status" aria-live="polite"></p>
   <p class="form-note" style="margin-top:12px">Já tem um código em outro aparelho? <a href="https://wa.me/5562995360202?text=Ol%C3%A1%21%20Preciso%20recuperar%20meu%20c%C3%B3digo%20de%20afiliado%20do%20Creators%20Brasil%20Experience." target="_blank" rel="noopener noreferrer" style="color:#D4AF37;text-decoration:underline">Solicitar recuperação pelo WhatsApp</a>.</p>
   <div id="affiliate-recovery" hidden style="margin-top:12px;padding:14px;border:1px solid #7928FF;border-radius:9px"><p style="margin-bottom:10px">Link de recuperação recebido. Confirme para vincular seu código a este navegador.</p><button type="button" class="primary-btn" id="recover-affiliate">Recuperar meu código</button></div>
-  <p class="affiliate__hint">Seu código exclusivo é vinculado automaticamente ao cadastro. As vendas e comissões serão conferidas pela organização após a confirmação do pagamento.</p>
+  <p class="affiliate__hint">Seu link exclusivo é vinculado automaticamente ao cadastro. As vendas e comissões serão conferidas pela organização após a confirmação do pagamento.</p>
 </section>
 <p class="help">Fale com a equipe no WhatsApp: <button type="button" class="link-wpp" id="wpp-numero-visivel" data-wpp="duvidas">+55 (62) 99536-0202</button></p>
     <button class="group-link" id="open-group" type="button">Grupo do WhatsApp</button>
@@ -286,9 +284,9 @@ const q=(s)=>document.querySelector(s);const select=q('#select-modalidade-form')
 const affiliatePattern=/^CBE-[A-F0-9]{12}$/;
 const specialReferralSlugs=new Set(/*special-referrals*/[]);
 const normalizeReferral=value=>{const raw=String(value||'').trim(),upper=raw.toUpperCase(),lower=raw.toLowerCase();return affiliatePattern.test(upper)?upper:(specialReferralSlugs.has(lower)||(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(lower)&&lower.length>=3&&lower.length<=80&&!/^cbe(?:-|$)/.test(lower)))?lower:'';};
-const affiliateKey='cbe2027-affiliate-code';
-let affiliateCode='',savedAffiliateCode='',registration=null;
-try{const saved=localStorage.getItem(affiliateKey)||'';if(affiliatePattern.test(saved))savedAffiliateCode=saved;}catch{}
+const affiliateKey='cbe2027-affiliate-code',affiliateSlugKey='cbe2027-affiliate-slug';
+let affiliateCode='',savedAffiliateCode='',savedAffiliateSlug='',registration=null;
+try{const saved=localStorage.getItem(affiliateKey)||'';if(affiliatePattern.test(saved))savedAffiliateCode=saved;savedAffiliateSlug=normalizeReferral(localStorage.getItem(affiliateSlugKey)||'');}catch{}
 const registrationTokenKey='cbe2027-registration-token';
 let registrationToken='';
 try{registrationToken=localStorage.getItem(registrationTokenKey)||'';}catch{}
@@ -302,10 +300,10 @@ const incoming=normalizeReferral(routeCode||new URLSearchParams(location.search)
 let referral='';
 try{
  const saved=JSON.parse(localStorage.getItem(referralKey)||'null');
- if(saved&&normalizeReferral(saved.code)&&saved.expires>Date.now()&&normalizeReferral(saved.code)!==savedAffiliateCode)referral=normalizeReferral(saved.code);
+ if(saved&&normalizeReferral(saved.code)&&saved.expires>Date.now()&&normalizeReferral(saved.code)!==savedAffiliateCode&&normalizeReferral(saved.code)!==savedAffiliateSlug)referral=normalizeReferral(saved.code);
  else localStorage.removeItem(referralKey);
 }catch{}
-if(incoming&&incoming!==savedAffiliateCode){
+if(incoming&&incoming!==savedAffiliateCode&&incoming!==savedAffiliateSlug){
  referral=incoming;
  try{localStorage.setItem(referralKey,JSON.stringify({code:referral,expires:Date.now()+30*86400000}));}catch{}
 }
@@ -314,14 +312,14 @@ const affiliateBtn=q('#affiliate-generate'),affiliateResult=q('#affiliate-result
 const registrationStatus=q('#registration-status'),registerButton=q('#btn-cadastrar'),pixSection=q('#pix');
 function renderAffiliate(){
  if(!registration||registration.status==='cancelled'||!affiliateCode)return;
- q('#affiliate-code').textContent=affiliateCode;
- affiliateLink.value=new URL('/'+encodeURIComponent(affiliateCode),'https://creatorsexperiencebrasil.site').href;
+ const slug=normalizeReferral(registration.affiliateSlug)||affiliateCode;
+ affiliateLink.value=new URL('/'+encodeURIComponent(slug),'https://creatorsexperiencebrasil.site').href;
  affiliateResult.hidden=false;affiliateBtn.hidden=false;q('#affiliate-register').hidden=true;
 }
 function setAffiliateCode(code){
  if(!affiliatePattern.test(code))throw Error('Código inválido.');
- affiliateCode=code;savedAffiliateCode=code;try{localStorage.setItem(affiliateKey,code);}catch{}
- if(form.elements.indicacao.value.trim().toUpperCase()===code){form.elements.indicacao.value='';try{localStorage.removeItem(referralKey);}catch{}}
+ affiliateCode=code;savedAffiliateCode=code;savedAffiliateSlug=normalizeReferral(registration?.affiliateSlug||'');try{localStorage.setItem(affiliateKey,code);if(savedAffiliateSlug)localStorage.setItem(affiliateSlugKey,savedAffiliateSlug);else localStorage.removeItem(affiliateSlugKey);}catch{}
+ if(normalizeReferral(form.elements.indicacao.value)===code||(savedAffiliateSlug&&normalizeReferral(form.elements.indicacao.value)===savedAffiliateSlug)){form.elements.indicacao.value='';try{localStorage.removeItem(referralKey);}catch{}}
  renderAffiliate();summary();
 }
 async function affiliateAPI(path,payload){
@@ -357,13 +355,13 @@ function applyCheckout(result){
 // A new person gets a new browser credential and a distinct server-issued link.
 q('#btn-nova-inscricao').addEventListener('click',()=>{
  if(!confirm('Iniciar cadastro de outra pessoa? O link anterior continua válido, mas para acessar a inscrição anterior neste navegador você precisará recuperar o acesso com a equipe.'))return;
- registrationToken=crypto.randomUUID();registration=null;affiliateCode='';savedAffiliateCode='';
- try{localStorage.setItem(registrationTokenKey,registrationToken);localStorage.removeItem(affiliateKey);localStorage.removeItem(referralKey);}catch{}
+ registrationToken=crypto.randomUUID();registration=null;affiliateCode='';savedAffiliateCode='';savedAffiliateSlug='';
+ try{localStorage.setItem(registrationTokenKey,registrationToken);localStorage.removeItem(affiliateKey);localStorage.removeItem(affiliateSlugKey);localStorage.removeItem(referralKey);}catch{}
  form.reset();for(const name of ['nome','whatsapp','indicacao'])form.elements[name].readOnly=false;
  select.disabled=false;registerButton.hidden=false;registerButton.disabled=false;
  q('#btn-nova-inscricao').hidden=true;registrationStatus.hidden=true;registrationStatus.textContent='';
  pixSection.hidden=true;q('#pix-email').textContent='';q('#pix-chave').textContent='';q('#pix-qr').removeAttribute('src');q('#pix-copiado').textContent='';
- affiliateResult.hidden=true;affiliateBtn.hidden=true;affiliateLink.value='';q('#affiliate-code').textContent='';q('#affiliate-register').hidden=false;affiliateStatus.textContent='';
+ affiliateResult.hidden=true;affiliateBtn.hidden=true;affiliateLink.value='';q('#affiliate-register').hidden=false;affiliateStatus.textContent='';
  referral=incoming||'';if(referral){form.elements.indicacao.value=referral;try{localStorage.setItem(referralKey,JSON.stringify({code:referral,expires:Date.now()+30*86400000}));}catch{}}
  setTicket(select.value);refreshVIP();form.elements.nome.focus();
 });
@@ -386,7 +384,7 @@ if(recoveryToken){
   catch(e){affiliateStatus.textContent=e.message;b.disabled=false;}
  });
 }
-function summary(){const t=data[select.value]||data['primeiro-lote'];q('#pix-valor').textContent=money(t.price);q('.checkout-total span').textContent=t.label;q('.checkout-total strong').textContent=money(t.price);q('.mobile-cta span').textContent=t.short;q('.mobile-cta strong').textContent=money(t.price);q('#pix-legenda').textContent='Escaneie o QR Code no aplicativo do seu banco ou copie o código Pix para pagar '+money(t.price)+' pelo ingresso '+t.label+'. Confira o recebedor e o valor antes de confirmar.';q('#pix-qr').alt='QR Code Pix de '+money(t.price)+' — '+t.label;const fields=[['Nome:',form.elements.nome.value.trim()||'—'],['WhatsApp:',form.elements.whatsapp.value.trim()||'—'],['Ingresso:',`${t.label} · ${money(t.price)}`]];if(form.elements.indicacao.value.trim())fields.push(['Indicação:',form.elements.indicacao.value.trim()]);if(affiliateCode)fields.push(['Meu código de indicação:',affiliateCode]);const box=q('#resumo-inscricao');box.replaceChildren();fields.forEach(([label,value])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=label;d.append(b,document.createTextNode(' '+value));box.append(d);});}
+function summary(){const t=data[select.value]||data['primeiro-lote'];q('#pix-valor').textContent=money(t.price);q('.checkout-total span').textContent=t.label;q('.checkout-total strong').textContent=money(t.price);q('.mobile-cta span').textContent=t.short;q('.mobile-cta strong').textContent=money(t.price);q('#pix-legenda').textContent='Escaneie o QR Code no aplicativo do seu banco ou copie o código Pix para pagar '+money(t.price)+' pelo ingresso '+t.label+'. Confira o recebedor e o valor antes de confirmar.';q('#pix-qr').alt='QR Code Pix de '+money(t.price)+' — '+t.label;const fields=[['Nome:',form.elements.nome.value.trim()||'—'],['WhatsApp:',form.elements.whatsapp.value.trim()||'—'],['Ingresso:',`${t.label} · ${money(t.price)}`]];if(form.elements.indicacao.value.trim())fields.push(['Indicação:',form.elements.indicacao.value.trim()]);if(affiliateCode&&affiliateLink.value)fields.push(['Meu link de indicação:',affiliateLink.value]);const box=q('#resumo-inscricao');box.replaceChildren();fields.forEach(([label,value])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=label;d.append(b,document.createTextNode(' '+value));box.append(d);});}
 function setTicket(value){if(!Object.hasOwn(data,value))return;if(registration&&value!==(registration.ticketType||'primeiro-lote')){registrationStatus.hidden=false;registrationStatus.textContent='Seu cadastro já está vinculado à modalidade '+data[registration.ticketType||'primeiro-lote'].label+'. Para cadastrar outra pessoa, use o botão abaixo.';return;}select.value=value;document.querySelectorAll('[data-ticket]').forEach(b=>{const match=b.dataset.ticket===value;b.classList.toggle('is-on',match);if(b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',String(match));});summary();}
 select.addEventListener('change',()=>setTicket(select.value));document.querySelectorAll('[data-ticket]').forEach(b=>b.addEventListener('click',()=>{setTicket(b.dataset.ticket);q('#inscricao').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}));form.addEventListener('input',summary);form.addEventListener('submit',async e=>{
  e.preventDefault();if(registration||registerButton.disabled)return;

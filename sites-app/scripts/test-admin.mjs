@@ -10,6 +10,7 @@ sqlite.exec(readFileSync(new URL('../drizzle/0002_affiliate_identity_admin_auth.
 sqlite.exec(readFileSync(new URL('../drizzle/0003_special_affiliate_clicks.sql',import.meta.url),'utf8'));
 sqlite.exec(readFileSync(new URL('../drizzle/0004_vip_affiliates.sql',import.meta.url),'utf8'));
 sqlite.exec(readFileSync(new URL('../drizzle/0005_ticket_types.sql',import.meta.url),'utf8'));
+sqlite.exec(readFileSync(new URL('../drizzle/0006_affiliate_slugs.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){const s=sqlite.prepare(sql);return{bind(...a){return{async run(){const r=s.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return s.get(...a)||null},async all(){return{results:s.all(...a)}}}},async all(){return{results:s.all()}},async first(){return s.get()||null}}}};
 const origin='https://creatorsbrasilexperience.frillychick32.chatgpt.site';
 const owner={ 'oai-authenticated-user-id':'test-owner', 'oai-authenticated-user-email':'owner@example.invalid'};
@@ -217,6 +218,39 @@ assert.equal((await call('/api/admin/registrations',{name:'VIP manual',phone:'62
 assert.equal((await action(vipOrder.data.id,'pending')).status,409);
 assert.equal((await action(vipOrder.data.id,'confirm')).status,409);
 assert.equal((await call('/api/registrations',{name:'Invalid ticket',phone:'62999900301',ticketType:'other',clientToken:crypto.randomUUID()},{})).status,400);
+// Named public links and legacy internal codes resolve to the same registered affiliate.
+const names=['João Pedro da Silva','João Luiz Silva','João da Silva'];
+const namedInputs=names.map((name,i)=>({name,phone:'6299990040'+i,clientToken:crypto.randomUUID()}));
+const namedResults=await Promise.all(namedInputs.map(x=>call('/api/registrations',x,{})));
+assert.deepEqual(namedResults.map(r=>r.status),[201,201,201]);
+assert.deepEqual(namedResults.map(r=>r.data.affiliateSlug).sort(),['joao-silva','joao-silva-2','joao-silva-3']);
+const firstIndex=namedResults.findIndex(r=>r.data.affiliateSlug==='joao-silva');
+const first=namedResults[firstIndex].data,firstInput=namedInputs[firstIndex];
+assert.equal((await call('/api/checkout',{clientToken:firstInput.clientToken},{})).data.registration.affiliateSlug,'joao-silva');
+assert.equal((await call('/api/affiliate/code',{clientToken:firstInput.clientToken},{})).data.affiliateSlug,'joao-silva');
+assert.equal((await call('/api/registrations',{...firstInput,name:'João Silva Corrigido'},{})).data.affiliateSlug,'joao-silva');
+assert.equal((await call('/joao-silva',null,{})).status,200);
+assert.equal((await call('/vip/joao-silva',null,{})).status,200);
+assert.equal((await call('/?ref=joao-silva',null,{})).status,200);
+assert.equal((await call('/'+first.affiliateCode,null,{})).status,200);
+assert.equal(await clickTotal(first.affiliateCode),4);
+assert.equal((await call('/api/admin/vip-affiliates',{name:'Outro afiliado VIP',slug:'joao-silva'})).status,409);
+const specialCollision=await call('/api/registrations',{name:'Nara Batista',phone:'62999900410',clientToken:crypto.randomUUID()},{});
+assert.equal(specialCollision.data.affiliateSlug,'nara-batista-2');
+const vipCollision=await call('/api/registrations',{name:'Parceiro André',phone:'62999900411',clientToken:crypto.randomUUID()},{});
+assert.equal(vipCollision.data.affiliateSlug,'parceiro-andre-2');
+const self=await call('/api/registrations',{...firstInput,referral:'joao-silva'},{});assert.equal(self.status,400);
+const namedReferral=await call('/api/registrations',{name:'Visitante Indicado',phone:'62999900412',clientToken:crypto.randomUUID(),referral:'joao-silva'},{});
+assert.equal(namedReferral.status,201);
+assert.equal((await action(first.id,'confirm')).status,200);
+assert.equal((await action(namedReferral.data.id,'confirm')).status,200);
+const namedRow=(await call('/api/admin/data')).data.registrations.find(r=>r.id===namedReferral.data.id);
+assert.equal(namedRow.referral_code,first.affiliateCode);assert.equal(namedRow.commission_cents,4850);
+assert.equal((await call('/api/admin/data')).data.registrations.find(r=>r.id===first.id).affiliate_slug,'joao-silva');
+// A record created before the migration retains its original public code.
+sqlite.prepare('UPDATE registrations SET affiliate_slug=NULL WHERE id=?').run(r1.data.id);
+assert.equal((await call('/'+reg1.affiliateCode,null,{})).status,200);
+assert.equal((await call('/api/checkout',{clientToken:newClient},{})).data.registration.affiliateSlug,null);
 const csrf=await worker.fetch(new Request(origin+'/api/admin/action',{method:'POST',headers:{...owner,origin:'https://wrong.example.invalid','content-type':'application/json'},body:JSON.stringify({id:manual.data.id,action:'confirm'})}),env);assert.equal(csrf.status,400);
 assert.equal((await call('/api/admin/logout',{})).status,200);
 assert.equal((await call('/api/admin/data')).status,401);

@@ -37,7 +37,7 @@ assert.ok(html.includes("registrationToken=crypto.randomUUID();registration=null
 assert.ok(html.includes('id="pix-chave"></code>'));
 assert.ok(html.includes('id="pix-email"></strong>'));
 assert.doesNotMatch(html,/payment@example\.invalid|TEST_ONLY_NOT_A_PAYMENT|pix-creators-97\.png/);
-assert.match(html,/new URL\('\/'\+encodeURIComponent\(affiliateCode\),'https:\/\/creatorsexperiencebrasil\.site'\)/);
+assert.match(html,/new URL\('\/'\+encodeURIComponent\(slug\),'https:\/\/creatorsexperiencebrasil\.site'\)/);
 assert.equal(new URL('/'+good,'https://creatorsexperiencebrasil.site').href,'https://creatorsexperiencebrasil.site/'+good);
 console.log('Home, direct referral and legacy query return identical page; five public assets verified; QR and Pix payload are not public.');
 

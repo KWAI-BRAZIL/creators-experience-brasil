@@ -16,20 +16,33 @@ const slugify=value=>textValue(value,100).normalize('NFD').replace(/[\u0300-\u03
 const validVIPSlug=slug=>typeof slug==='string'&&slug.length>=3&&slug.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 const reservedVIPSlugs=new Set(['admin','creatorsbradmin','api','assets','index','signin-with-chatgpt','signout-with-chatgpt','callback','robots','sitemap','favicon','checkout','inscricao','afiliados','login','logout','well-known','public','dist','static','vercel','vip']);
 const unavailableVIPSlug=slug=>reservedVIPSlugs.has(slug)||/^cbe(?:-|$)/.test(slug)||specialBySlug.has(slug);
+// Public aliases contain first and last name only. Internal codes never change.
+// All routes, named VIP affiliates, existing aliases and internal-code prefixes share a namespace.
+const reservedAffiliateSlugs=[...reservedVIPSlugs,...specialSlugs];
+const reservedAffiliatePlaceholders=reservedAffiliateSlugs.map(()=>'?').join(',');
+function affiliateSlugBase(name){
+  const parts=name.trim().split(/\s+/).map(slugify).filter(Boolean);
+  const clean=part=>part.slice(0,32).replace(/-+$/g,'');
+  let base=parts.length>1?clean(parts[0])+'-'+clean(parts[parts.length-1]):clean(parts[0]||'creator');
+  if(base.length<3||/^cbe(?:-|$)/.test(base))base='creator-'+base;
+  return base;
+}
 async function normalizeReferral(db,value){
   const code=normalizeCode(value);if(code)return code;
   const slug=slugify(value);
   if(specialBySlug.has(slug))return slug;
   if(!db||!validVIPSlug(slug)||unavailableVIPSlug(slug))return null;
   const vip=await db.prepare('SELECT slug FROM vip_affiliates WHERE slug=?').bind(slug).first();
-  return vip?.slug||null;
+  if(vip)return vip.slug;
+  const registered=await db.prepare('SELECT affiliate_code FROM registrations WHERE affiliate_slug=?').bind(slug).first();
+  return registered?.affiliate_code||null;
 }
 async function isSpecialPath(db,path){
   if(!/^\/[a-z0-9-]+\/?$/i.test(path))return false;
   const slug=path.replace(/^\/|\/$/g,'').toLowerCase();
   if(specialBySlug.has(slug))return true;
   if(!db||!validVIPSlug(slug)||unavailableVIPSlug(slug))return false;
-  return !!await db.prepare('SELECT slug FROM vip_affiliates WHERE slug=?').bind(slug).first();
+  return !!await db.prepare('SELECT slug FROM vip_affiliates WHERE slug=? UNION ALL SELECT affiliate_slug AS slug FROM registrations WHERE affiliate_slug=? LIMIT 1').bind(slug,slug).first();
 }
 const sortNames=(a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.affiliate_code.localeCompare(b.affiliate_code);
 async function createVIPAffiliate(db,body){
@@ -37,7 +50,7 @@ async function createVIPAffiliate(db,body){
   if(name.length<3)return error('Informe o nome do afiliado VIP.');
   if(!validVIPSlug(slug))return error('O slug deve ter de 3 a 80 caracteres: letras minúsculas, números e hífens, sem espaços.');
   if(unavailableVIPSlug(slug))return error('Este slug já existe ou está reservado. Escolha outro.',409);
-  const result=await db.prepare('INSERT OR IGNORE INTO vip_affiliates(slug,name,created_at) VALUES(?,?,?)').bind(slug,name,iso()).run();
+  const result=await db.prepare('INSERT OR IGNORE INTO vip_affiliates(slug,name,created_at) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM registrations WHERE affiliate_slug=?)').bind(slug,name,iso(),slug).run();
   if(!result.meta.changes)return error('Este slug já está em uso. Escolha outro.',409);
   return json({ok:true,name,slug,affiliate_code:slug},201);
 }
@@ -121,17 +134,17 @@ async function ensureAffiliateCode(db,hash){
 async function browserRegistration(db,body) {
   const token=textValue(body.clientToken,80);
   if(!uuid.test(token))return null;
-  return db.prepare('SELECT id,name,phone,affiliate_code,referral_note,status,ticket_type FROM registrations WHERE client_hash=? ORDER BY created_at LIMIT 1').bind(await digest(token)).first();
+  return db.prepare('SELECT id,name,phone,affiliate_code,affiliate_slug,referral_note,status,ticket_type FROM registrations WHERE client_hash=? ORDER BY created_at LIMIT 1').bind(await digest(token)).first();
 }
 async function reserveAffiliate(db,body) {
   const row=await browserRegistration(db,body);
   if(!row||row.status==='cancelled')return error('Cadastre-se para liberar seu código de afiliado.',403);
-  return json({affiliateCode:row.affiliate_code});
+  return json({affiliateCode:row.affiliate_code,affiliateSlug:row.affiliate_slug||null});
 }
 async function checkoutForBrowser(db,body,env) {
   const row=await browserRegistration(db,body);
   if(!row)return error('Cadastro ainda não realizado neste navegador.',404);
-  const registration={id:row.id,name:row.name,phone:row.phone,referral:row.referral_note||'',status:row.status,ticketType:row.ticket_type,affiliateCode:row.status==='cancelled'?null:row.affiliate_code};
+  const registration={id:row.id,name:row.name,phone:row.phone,referral:row.referral_note||'',status:row.status,ticketType:row.ticket_type,affiliateCode:row.status==='cancelled'?null:row.affiliate_code,affiliateSlug:row.status==='cancelled'?null:row.affiliate_slug};
   let payment=null;
   if(row.status==='pending'){
     const vip=row.ticket_type==='vip';
@@ -156,15 +169,34 @@ async function createRegistration(db,body,admin=false) {
   if(ref===code)return error('O código de indicação não pode ser o seu próprio código.');
   const id=crypto.randomUUID();
   // The same browser session and phone cannot open multiple registrations. New registrations use a fresh random browser token.
-  const written=await db.prepare(`INSERT OR IGNORE INTO registrations (id,name,phone,affiliate_code,referral_code,referral_note,client_hash,status,created_at,ticket_type) SELECT ?,?,?,?,?,?,?,'pending',?,? WHERE (? IS NULL OR NOT EXISTS (SELECT 1 FROM registrations WHERE client_hash=?)) AND (?<>'vip' OR ${vipRoomSQL})`).bind(id,name,phone,code,ref,note||null,hash,iso(),ticketType,hash,hash,ticketType).run();
-  if(written.meta.changes>0)return json({ok:true,id,affiliateCode:code},201);
-  const existing=await db.prepare('SELECT id,affiliate_code,client_hash,status FROM registrations WHERE phone=?').bind(phone).first();
+  const base=affiliateSlugBase(name);
+  // Allocate the first available alias in the same atomic insert as the registration.
+  // The code-based fallback is exceptionally unlikely to be needed, and does not expose contact details.
+  const fallback=base+'-'+code.slice(4).toLowerCase();
+  const written=await db.prepare(`WITH RECURSIVE candidates(n,slug) AS (
+    SELECT 1,? UNION ALL SELECT n+1,?||'-'||(n+1) FROM candidates WHERE n<1000
+    UNION ALL SELECT 1001,? FROM candidates WHERE n=1000
+  ), available AS (
+    SELECT c.slug FROM candidates c
+    WHERE c.slug NOT IN (${reservedAffiliatePlaceholders})
+      AND NOT EXISTS (SELECT 1 FROM registrations r WHERE r.affiliate_slug=c.slug)
+      AND NOT EXISTS (SELECT 1 FROM vip_affiliates v WHERE v.slug=c.slug)
+    ORDER BY c.n LIMIT 1
+  )
+  INSERT OR IGNORE INTO registrations (id,name,phone,affiliate_code,referral_code,referral_note,client_hash,status,created_at,ticket_type,affiliate_slug)
+  SELECT ?,?,?,?,?,?,?,'pending',?,?,(SELECT slug FROM available)
+  WHERE (? IS NULL OR NOT EXISTS (SELECT 1 FROM registrations WHERE client_hash=?)) AND (?<>'vip' OR ${vipRoomSQL})`).bind(base,base,fallback,...reservedAffiliateSlugs,id,name,phone,code,ref,note||null,hash,iso(),ticketType,hash,hash,ticketType).run();
+  if(written.meta.changes>0){
+    const saved=await db.prepare('SELECT affiliate_slug FROM registrations WHERE id=?').bind(id).first();
+    return json({ok:true,id,affiliateCode:code,affiliateSlug:saved?.affiliate_slug||null},201);
+  }
+  const existing=await db.prepare('SELECT id,affiliate_code,affiliate_slug,client_hash,status FROM registrations WHERE phone=?').bind(phone).first();
   if(!admin&&existing&&existing.client_hash===hash){
     if(existing.status==='pending'){
       if(ref===existing.affiliate_code)return error('O código de indicação não pode ser o seu próprio código.');
       await db.prepare("UPDATE registrations SET name=?,referral_code=?,referral_note=? WHERE id=? AND status='pending'").bind(name,ref,note||null,existing.id).run();
     }
-    return json({ok:true,id:existing.id,affiliateCode:existing.affiliate_code});
+    return json({ok:true,id:existing.id,affiliateCode:existing.affiliate_code,affiliateSlug:existing.affiliate_slug});
   }
   if(ticketType==='vip'&&await vipOccupied(db)>=VIP_LIMIT)return error('As 10 vagas VIP estão reservadas. Consulte a equipe sobre disponibilidade.',409);
   return error('Já existe uma inscrição com este WhatsApp, código ou navegador. Consulte a equipe para recuperar o acesso.',409);
@@ -184,7 +216,7 @@ async function recoverAffiliate(db,body){
   if(!r)return error('Link inválido, expirado, já utilizado ou navegador associado a outro cadastro. Consulte a equipe.',409);
   return json({affiliateCode:r.affiliate_code});
 }
-const adminListSQL=`SELECT r.id,r.name,r.phone,r.affiliate_code,r.referral_code,r.referral_note,r.status,r.ticket_type,r.created_at,r.confirmed_at,r.commission_paid_at,r.click_count+COALESCE(d.click_count,0) AS click_count,
+const adminListSQL=`SELECT r.id,r.name,r.phone,r.affiliate_code,r.affiliate_slug,r.referral_code,r.referral_note,r.status,r.ticket_type,r.created_at,r.confirmed_at,r.commission_paid_at,r.click_count+COALESCE(d.click_count,0) AS click_count,
   COALESCE(v.name,a.name) AS referrer_name, CASE WHEN r.status='confirmed' AND ((a.status='confirmed' AND r.id<>a.id) OR r.referral_code IN (${specialPlaceholders}) OR v.slug IS NOT NULL) THEN CASE WHEN r.ticket_type='vip' THEN ${VIP_COMMISSION_CENTS} ELSE 4850 END ELSE 0 END AS commission_cents
   FROM registrations r LEFT JOIN registrations a ON r.referral_code=a.affiliate_code LEFT JOIN affiliate_drafts d ON d.affiliate_code=r.affiliate_code LEFT JOIN vip_affiliates v ON v.slug=r.referral_code
   ORDER BY r.created_at DESC`;
